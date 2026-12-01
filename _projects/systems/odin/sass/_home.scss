@@ -22,9 +22,24 @@
     overflow-wrap: anywhere;
   }
 
-  // The short line above the name. Plain small type, not a badge.
+  // The short line above the name, as an OCS status pill. It keeps its own width in the stack.
   .odin__overline {
-    font-size: $odin-text-caption;
-    font-weight: 500;
+    @include odin-pill;
+
+    align-self: flex-start;
+    width: fit-content;
+  }
+
+  // The headset photo sits in an OCS image frame: a card with a little space round the photo.
+  .odin__opening figure {
+    padding: 0.625rem;
+    background-color: var(--odin-tint);
+    border: $odin-edge-line;
+    border-radius: $odin-radius;
+
+    .odin__photo {
+      border: 0;
+      border-radius: $odin-radius-inner;
+    }
   }
 }

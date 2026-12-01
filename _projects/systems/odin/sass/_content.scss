@@ -19,6 +19,8 @@
   .odin__photo {
     width: 100%;
     aspect-ratio: auto $odin-shape-photo;
+    border: $odin-edge-line;
+    border-radius: $odin-radius;
 
     &--wide {
       aspect-ratio: $odin-shape-band;
@@ -90,10 +92,22 @@
     margin-top: $odin-space-section;
   }
 
-  // Named facts, one to a row with a thin rule above: the name on the left, the fact beside it.
-  // On a narrow screen the fact goes under its name.
+  // Named facts, one to a row with a thin rule between: the name on the left, the fact beside it.
+  // On a narrow screen the fact goes under its name. The list is one OCS card.
   .odin__facts {
-    border-bottom: $odin-rule-line;
+    @include odin-card;
+
+    padding-top: 0;
+    padding-bottom: 0;
+
+    > .odin__fact:first-child {
+      border-top: 0;
+    }
+  }
+
+  // The OCS buttons on these pages are pills.
+  .ocs__btn {
+    border-radius: $odin-radius-pill;
   }
 
   .odin__fact {
@@ -126,18 +140,42 @@
   // Figures: the number is the name of the fact, set large in the display face, and what it
   // counts is beside it. The shared ocs__stats is not used: it puts each figure in a centred,
   // bordered box with a small capital label.
+  // Here each figure is its own OCS card, side by side as on the OCS onboarding page, with the
+  // number in the accent as the cards' titles are there. The list itself is no card.
   .odin__facts--figures {
-    .odin__fact {
-      grid-template-columns: $odin-opening-columns;
+    // Two to a row, so four figures make an even square and a long figure stays on one line. One
+    // to a row on a phone.
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
 
-      @include odin-narrow {
-        grid-template-columns: minmax(0, 1fr);
+    @include odin-narrow {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    padding: 0;
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+
+    > .odin__fact,
+    > .odin__fact:first-child {
+      @include odin-card;
+
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: $odin-gap-tight;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+
+      &:hover {
+        transform: translateY(-2px);
+        border-color: var(--odin-signal);
       }
     }
 
     dt {
       @include odin-display-type;
 
+      color: var(--odin-signal);
       font-size: $odin-text-figure;
       overflow-wrap: anywhere;
     }

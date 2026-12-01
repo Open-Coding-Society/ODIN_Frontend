@@ -12,9 +12,26 @@
     align-items: center;
     justify-content: space-between;
     gap: $odin-gap-tight $odin-space-block;
-    padding-top: $odin-gap;
-    padding-bottom: $odin-gap;
-    border-bottom: $odin-rule-line;
+    padding-top: $odin-gap-tight;
+    padding-bottom: $odin-gap-tight;
+
+    // The OCS bar: frosted glass across the whole width, kept at the top while the page scrolls.
+    // Its links still line up with the page's column, from the side space it keeps.
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    max-width: none;
+    padding-left: unquote("max(#{$odin-gutter}, calc((100% - #{$odin-page-width}) / 2 + #{$odin-gutter}))");
+    padding-right: unquote("max(#{$odin-gutter}, calc((100% - #{$odin-page-width}) / 2 + #{$odin-gutter}))");
+    background-color: var(--odin-glass);
+    border-bottom: $odin-edge-line;
+    -webkit-backdrop-filter: blur(30px);
+    backdrop-filter: blur(30px);
+
+    // On a phone the menu wraps under the logo, so the bar would take too much of the screen.
+    @include odin-narrow {
+      position: static;
+    }
   }
 
   .odin__brand {
@@ -40,29 +57,34 @@
 
     display: flex;
     flex-wrap: wrap;
-    gap: 0 $odin-space-block;
+    gap: $odin-gap-tight;
   }
 
-  // Tall enough for a thumb, whatever size of type a visitor's theme sets. The page being shown
-  // is underlined in the accent.
+  // Tall enough for a thumb, whatever size of type a visitor's theme sets. In the accent and
+  // heavy, as the OCS menu is. The page being shown is an accent pill.
   .odin__menu-link {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    border-bottom: 2px solid transparent;
-    color: var(--odin-ink);
+    padding: 0 0.9rem;
+    border: 1px solid transparent;
+    border-radius: $odin-radius-pill;
+    color: var(--odin-signal);
     font-size: $odin-text-caption;
-    font-weight: 500;
+    font-weight: 700;
     text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 
     &:hover {
-      color: var(--odin-ink);
-      border-bottom-color: var(--odin-rule);
+      color: var(--odin-signal);
+      background-color: var(--odin-tint);
+      border-color: var(--odin-edge);
     }
 
     &[aria-current="page"] {
-      border-bottom-color: var(--odin-signal);
-      font-weight: 600;
+      color: var(--odin-ink);
+      background-color: var(--odin-wash);
+      border-color: var(--odin-signal);
     }
   }
 
@@ -111,10 +133,10 @@
   // not passed over. Its lines run no longer than a reading line.
   .odin__notice {
     @include odin-flow($odin-gap-tight);
+    @include odin-card;
 
     grid-column: 1 / -1;
-    padding-top: $odin-space-block;
-    border-top: $odin-rule-line;
+    border-left: 3px solid var(--odin-signal);
     font-size: $odin-text-body;
 
     > * {
