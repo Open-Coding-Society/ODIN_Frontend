@@ -24,7 +24,7 @@ from. This file lists what the kit holds as each part is added.
 | `js/bind.js` | Writes content into markup, by the marks listed below. |
 | `js/page.js` | Shows one page: loads its content, writes it, names the tab and switches the page's state. |
 | `js/tone.js` | Writes `data-odin-tone` (`light` or `dark`) on the html element from the page's real background. The styles use it to turn the black logo white on a dark theme. The backend's `logo_light` is not used: its mark is black, so it is lost on a dark ground. |
-| `sass/` | The kit's styles. `main.scss` imports the partials; `_tokens.scss` holds the sizes, the spaces and the colour aliases. `_ocs.scss` is ODIN's default look, the OCS one of pages.opencodingsociety.com (near-black ground, the OCS blue, JetBrains Mono for headings, menu, buttons and figures), used until a visitor picks a theme of their own. |
+| `sass/` | The kit's styles. `main.scss` imports the partials; `_tokens.scss` holds the sizes, the spaces and the colour aliases. `_ocs.scss` is ODIN's default look, the OCS one of pages.opencodingsociety.com (near-black ground, the OCS blue, JetBrains Mono for all text, as the OCS pages use), used until a visitor picks a theme of their own. |
 | `tests/` | Node tests. Run `node --test _projects/systems/odin/tests/*.test.mjs` from the repo root. |
 
 Edit the sources here. Never edit a published copy.

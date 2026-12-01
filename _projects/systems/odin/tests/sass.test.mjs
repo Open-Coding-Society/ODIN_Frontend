@@ -146,7 +146,7 @@ test('the OCS look applies only until a visitor picks a theme, and sets only ODI
   const text = code(read(OCS));
   const found = blocks(text);
   assert.deepEqual(found.map((block) => block.selector), ['html.odin:not(.user-theme-active)']);
-  for (const [property] of declarations(text)) assert.match(property, /^--odin-(paper|ink|signal|font-display)$/);
+  for (const [property] of declarations(text)) assert.match(property, /^--odin-(paper|ink|signal|font-display|font-body)$/);
 });
 
 test('no file but the OCS look names a typeface: the page uses the OCS theme\'s', () => {
