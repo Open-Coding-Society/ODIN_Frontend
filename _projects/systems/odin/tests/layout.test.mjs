@@ -36,8 +36,10 @@ test('the layout loads the OCS stylesheet and the theme script from the site, wi
   assert.match(layout, /<script src="\{\{ '\/assets\/js\/user-preferences\.js' \| relative_url \}\}"><\/script>/);
 });
 
-test('the layout loads no font of its own, so the page uses the OCS theme\'s typeface', () => {
-  assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(markup(layout)), 'the layout loads a web font');
+test('the layout loads one web font, JetBrains Mono for the OCS look, and declares none', () => {
+  const fonts = [...markup(layout).matchAll(/<link rel="stylesheet" href="(https:\/\/fonts\.googleapis\.com\/[^"]+)">/g)].map((match) => match[1]);
+  assert.equal(fonts.length, 1, 'the layout should load exactly one web font stylesheet');
+  assert.match(fonts[0], /^https:\/\/fonts\.googleapis\.com\/css2\?family=JetBrains\+Mono:[^&]+&display=swap$/);
   assert.ok(!/@font-face/.test(layout), 'the layout declares a font');
 });
 

@@ -6,6 +6,9 @@ const sass = new URL('../sass/', import.meta.url);
 const files = readdirSync(sass).filter((name) => name.endsWith('.scss'));
 const read = (name) => readFileSync(new URL(name, sass), 'utf8');
 const TOKENS = '_tokens.scss';
+// ODIN's default OCS look: the one file that names colours and a typeface. Its colours are
+// checked for contrast with the OCS themes below.
+const OCS = '_ocs.scss';
 
 // SCSS without its comments and without #{...}, so a word in a comment is never taken for code
 // and an interpolation's braces are never taken for a block.
@@ -74,11 +77,11 @@ test('the kit uses @import, which the Jekyll build understands, never @use', () 
   for (const name of files) assert.ok(!/@use\b|@forward\b/.test(code(read(name))), `${name} has @use or @forward`);
 });
 
-test('no file names a colour: every colour comes from the OCS theme', () => {
+test('no file but the OCS look names a colour: every other colour comes from the theme', () => {
   for (const name of files) {
     const text = code(read(name));
     assert.ok(!/\$odin-(paper|ink|signal)\b/.test(text), `${name} has a colour token of its own, which ignores the theme`);
-    assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(text), `${name} has a hex colour`);
+    if (name !== OCS) assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(text), `${name} has a hex colour`);
     // The theme's own variables are set by the theme, never by the kit
     assert.ok(!/(^|[{;\s])--pref-[a-z-]+\s*:/.test(text), `${name} sets a theme variable`);
     for (const [property, value] of declarations(text)) {
@@ -139,8 +142,15 @@ function mix(first, percent, second) {
   return `#${blend(0)}${blend(1)}${blend(2)}`;
 }
 
-test('no file names a typeface: the page uses the OCS theme\'s', () => {
-  for (const name of files) {
+test('the OCS look applies only until a visitor picks a theme, and sets only ODIN\'s aliases', () => {
+  const text = code(read(OCS));
+  const found = blocks(text);
+  assert.deepEqual(found.map((block) => block.selector), ['html.odin:not(.user-theme-active)']);
+  for (const [property] of declarations(text)) assert.match(property, /^--odin-(paper|ink|signal|font-display)$/);
+});
+
+test('no file but the OCS look names a typeface: the page uses the OCS theme\'s', () => {
+  for (const name of files.filter((file) => file !== OCS)) {
     for (const [property, value] of declarations(code(read(name)))) {
       if (!/^(font-family|--odin-font-[a-z]+)$/.test(property)) continue;
       assert.match(value.trim(), /^var\(--[a-z-]+\)$/, `${name}: ${property} names a typeface`);
@@ -164,6 +174,8 @@ function themes() {
   for (const [, name, body] of presets.matchAll(/^ {4}([A-Z][\w ]*): \{([\s\S]*?)\},/gm)) {
     found.push([name, { bg: colour(body, 'bg'), text: colour(body, 'text'), accent: colour(body, 'accent') }]);
   }
+  const ocs = (alias) => read(OCS).match(new RegExp(`--odin-${alias}: (#[0-9a-fA-F]{6});`))[1];
+  found.push(['ODIN\'s OCS look', { bg: ocs('paper'), text: ocs('ink'), accent: ocs('signal') }]);
   return found;
 }
 

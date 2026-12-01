@@ -1,0 +1,17 @@
+// ODIN's own default look: the Open Coding Society look of pages.opencodingsociety.com, such as
+// its onboarding page. A near-black ground, light text, the OCS blue, and JetBrains Mono for
+// headings, the menu, buttons, badges and figures.
+//
+// It applies only until a visitor picks a theme of their own. The theme script puts the
+// user-theme-active class on the html element when they do, and from then on the page reads the
+// visitor's theme through the --pref-* variables, as the aliases in _tokens.scss say.
+//
+// This is the one file of the kit that names colours and a typeface. tests/sass.test.mjs checks
+// these colours for contrast as it does every OCS theme, and the layout loads the typeface.
+
+html.odin:not(.user-theme-active) {
+  --odin-paper: #121212;
+  --odin-ink: #e6eef8;
+  --odin-signal: #5392f7;
+  --odin-font-display: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}

@@ -59,6 +59,7 @@
 
   // The way on from the end of a page to the next one, under the text it follows.
   .odin__onward {
+    font-family: var(--odin-font-display);
     font-weight: 500;
   }
 
@@ -105,9 +106,11 @@
     }
   }
 
-  // The OCS buttons on these pages are pills.
+  // The OCS buttons on these pages are pills, in the display face.
   .ocs__btn {
     border-radius: $odin-radius-pill;
+    font-family: var(--odin-font-display);
+    font-weight: 600;
   }
 
   .odin__fact {
@@ -126,6 +129,7 @@
     // dt, and the quiet shade of some themes is too faint for small type.
     dt {
       color: var(--odin-ink);
+      font-family: var(--odin-font-display);
       font-size: $odin-text-caption;
       font-weight: 500;
     }
