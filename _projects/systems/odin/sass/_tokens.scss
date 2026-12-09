@@ -49,9 +49,12 @@ $odin-space-section: clamp(2.75rem, 5.5vw, 4.5rem);
   --odin-font-display: var(--pref-font-family);
   // The shared ocs__ pieces draw with the theme's derived surface, border and muted text. Their
   // defaults are fixed for a dark ground, so here they take the shades above and read in any theme.
-  --panel: var(--odin-tint);
-  --ui-border: var(--odin-rule);
-  --text-muted: var(--odin-quiet);
+  // The theme script writes its own values for these on the html element itself, which a plain
+  // rule cannot outrank, so they are marked important. Without it a card, a callout and a badge
+  // drew in the theme's lighter shades, a second and third ground beside the page's own.
+  --panel: var(--odin-tint) !important;
+  --ui-border: var(--odin-rule) !important;
+  --text-muted: var(--odin-quiet) !important;
 }
 
 // The shapes a photo's space is kept in before its file arrives: a photo, and a band across the
