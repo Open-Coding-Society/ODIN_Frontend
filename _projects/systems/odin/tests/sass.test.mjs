@@ -212,7 +212,7 @@ test('the ODIN look has two grounds, and its shared pieces and bold part use the
   const site = read('_site.scss');
   const look = site.slice(site.indexOf('&[data-odin-default] {'), site.indexOf('// Drawn eyes'));
   assert.ok(look.length > 0);
-  // The page and one step up, both from the theme's own ground: lighter and with less colour
+  // The page and one step up, both from the theme's own ground: darker and with less colour
   assert.match(look, /--odin-paper: #\{unquote\("oklch\(from var\(--pref-bg-color\) calc\(l \* [\d.]+\) calc\(c \* [\d.]+\) h\)"\)\};/);
   assert.match(look, /--odin-tint: #\{unquote\("oklch\(from var\(--pref-bg-color\) calc\(l \* [\d.]+\) calc\(c \* [\d.]+\) h\)"\)\};/);
   assert.equal(look.match(/--odin-[a-z]+:/g).length, 3, 'the look sets the page, the step up and the line, and no other shade');
@@ -220,6 +220,11 @@ test('the ODIN look has two grounds, and its shared pieces and bold part use the
   assert.doesNotMatch(look.replace(/oklch\(from var\(--pref-bg-color\)/g, ''), /var\(--pref-bg-color\)/);
   assert.match(look, /\.ocs__btn:not\(\.fill\) \{\s*background: transparent;/);
   assert.match(look, /\.ocs__callout \{\s*background-color: var\(--odin-tint\) !important;/);
-  // The bold part is the ground with a little accent, not a fill of it
+  assert.match(look, /\.ocs__btn\.accent\.fill \{\s*color: var\(--odin-paper\) !important;/);
+  assert.match(look, /input,\s*select,\s*textarea \{\s*background-color: var\(--odin-paper\) !important;/);
+  // The bold part is the ground with a little accent, not a fill of it, so its words are the
+  // text colour (the rule outside the look writes them in the page's colour) and its figures the accent
+  assert.match(look, /\.odin__bold \{[\s\S]*?h2,\s*p,\s*dt,\s*dd \{\s*color: var\(--odin-ink\) !important;/);
+  assert.match(look, /\.ocs__facts\.odin__figures dt \{\s*color: var\(--odin-signal\) !important;/);
   assert.match(look, /\.odin__bold \{\s*background: color-mix\(in oklab, var\(--odin-signal\) \d+%, var\(--odin-paper\)\);/);
 });

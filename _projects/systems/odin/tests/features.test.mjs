@@ -45,3 +45,23 @@ test('a visitor who picked a theme keeps it', () => {
   assert.equal(useOdinTheme(window), false);
   assert.deepEqual(window.previewed, []);
 });
+
+test('the ODIN look steps aside while another theme is shown over it, and comes back with Green', () => {
+  const window = fakeWindow(null);
+  let ground = 'g';
+  let changed;
+  const root = window.document.documentElement;
+  root.style = { getPropertyValue: (name) => (name === '--pref-bg-color' ? ground : '') };
+  root.toggleAttribute = (name, on) => { if (on) window.attributes[name] = ''; else delete window.attributes[name]; };
+  window.MutationObserver = class {
+    constructor(run) { changed = run; }
+    observe(target, options) { assert.equal(target, root); assert.deepEqual(options.attributeFilter, ['style']); }
+  };
+  useOdinTheme(window);
+  ground = '#ffffff';
+  changed();
+  assert.equal(Object.hasOwn(window.attributes, 'data-odin-default'), false);
+  ground = ' G ';
+  changed();
+  assert.ok(Object.hasOwn(window.attributes, 'data-odin-default'));
+});

@@ -95,6 +95,14 @@ export function useOdinTheme(window) {
     return false;
   }
   prefs.preview({ ...green });
-  window.document.documentElement.setAttribute('data-odin-default', '');
+  const root = window.document.documentElement;
+  root.setAttribute('data-odin-default', '');
+  // The look's dark grounds are made for the Green theme. When another theme is shown over it,
+  // as the Preferences page does to try one out, the look steps aside, and comes back with Green.
+  if (window.MutationObserver) {
+    const shown = () => root.style.getPropertyValue('--pref-bg-color').trim().toLowerCase() === green.bg.toLowerCase();
+    new window.MutationObserver(() => root.toggleAttribute('data-odin-default', shown()))
+      .observe(root, { attributes: true, attributeFilter: ['style'] });
+  }
   return true;
 }

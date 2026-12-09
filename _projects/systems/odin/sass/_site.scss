@@ -745,11 +745,12 @@
   // The ODIN look: the Green theme's ground taken down to the near black green of ODIN's photos.
   // The colours stay the theme's own; this only darkens the one the page is shown on.
   &[data-odin-default] {
-    // Two grounds and no more: the page, and one step up for a band, a card and a box. Both keep
-    // the theme's hue with about half its colour, so the page is a calm near black and the
-    // accent is the one strong colour on it.
+    // Two grounds for everything the kit draws: the page, and one step up for a band, a card and
+    // a box. Both are darker than the theme's own ground and keep its hue with about half its
+    // colour, so the page is a calm near black and the accent is the one strong colour on it.
+    // (The template's Preferences page keeps a few shades of its own, such as its tabs.)
     --odin-paper: #{unquote("oklch(from var(--pref-bg-color) calc(l * 0.40) calc(c * 0.5) h)")};
-    --odin-tint: #{unquote("oklch(from var(--pref-bg-color) calc(l * 0.56) calc(c * 0.55) h)")};
+    --odin-tint: #{unquote("oklch(from var(--pref-bg-color) calc(l * 0.64) calc(c * 0.55) h)")};
     --odin-rule: color-mix(in srgb, var(--odin-ink) 14%, var(--odin-paper));
 
     &,
@@ -762,9 +763,10 @@
       background: transparent !important;
     }
 
-    // The shared button and callout paint with the theme's own ground, the lighter green this
-    // look replaced. Here an outlined button lets its ground show, a filled one writes in the
-    // page's colour, and the notice sits on the same step as every other box.
+    // The shared button paints with the theme's own ground, the lighter green this look
+    // replaced, and the theme script paints every field and the notice in its lighter shades.
+    // Here an outlined button lets its ground show, a filled one writes in the page's colour, a
+    // field is the page's colour and the notice sits on the same step as every other box.
     .ocs__btn:not(.fill) {
       background: transparent;
     }
@@ -777,6 +779,12 @@
       background-color: var(--odin-tint) !important;
     }
 
+    input,
+    select,
+    textarea {
+      background-color: var(--odin-paper) !important;
+    }
+
     // The bold part filled the whole width with the accent, the loudest thing on the page. In
     // this look it is the ground with a little of the accent in it, the words in the text colour
     // and only the figures in the accent, so the numbers are what stands out.
@@ -786,6 +794,7 @@
 
       h2,
       p,
+      dt,
       dd {
         color: var(--odin-ink) !important;
       }
