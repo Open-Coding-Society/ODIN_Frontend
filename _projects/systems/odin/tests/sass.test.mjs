@@ -197,3 +197,29 @@ test('in every OCS theme, text, quiet text and the accent keep 4.5 to 1, and so 
     }
   }
 });
+
+test('the shared pieces\' surface, border and muted text are the kit\'s shades, over the values the theme script writes', () => {
+  // The theme script writes --panel, --ui-border and --text-muted on the html element's own
+  // style, which outranks a plain rule. Marked important, the kit's shades win, so a card, a
+  // callout and a badge sit on the same ground as the rest of the page.
+  const tokens = read(TOKENS);
+  for (const [name, alias] of [['--panel', 'tint'], ['--ui-border', 'rule'], ['--text-muted', 'quiet']]) {
+    assert.match(tokens, new RegExp(`${name}: var\\(--odin-${alias}\\) !important;`), `${name} is not held to --odin-${alias}`);
+  }
+});
+
+test('the ODIN look has two grounds, and its shared pieces and bold part use them', () => {
+  const site = read('_site.scss');
+  const look = site.slice(site.indexOf('&[data-odin-default] {'), site.indexOf('// Drawn eyes'));
+  assert.ok(look.length > 0);
+  // The page and one step up, both from the theme's own ground: lighter and with less colour
+  assert.match(look, /--odin-paper: #\{unquote\("oklch\(from var\(--pref-bg-color\) calc\(l \* [\d.]+\) calc\(c \* [\d.]+\) h\)"\)\};/);
+  assert.match(look, /--odin-tint: #\{unquote\("oklch\(from var\(--pref-bg-color\) calc\(l \* [\d.]+\) calc\(c \* [\d.]+\) h\)"\)\};/);
+  assert.equal(look.match(/--odin-[a-z]+:/g).length, 3, 'the look sets the page, the step up and the line, and no other shade');
+  // Nothing in the look paints with the theme's own ground, the lighter shade it replaced
+  assert.doesNotMatch(look.replace(/oklch\(from var\(--pref-bg-color\)/g, ''), /var\(--pref-bg-color\)/);
+  assert.match(look, /\.ocs__btn:not\(\.fill\) \{\s*background: transparent;/);
+  assert.match(look, /\.ocs__callout \{\s*background-color: var\(--odin-tint\) !important;/);
+  // The bold part is the ground with a little accent, not a fill of it
+  assert.match(look, /\.odin__bold \{\s*background: color-mix\(in oklab, var\(--odin-signal\) \d+%, var\(--odin-paper\)\);/);
+});

@@ -745,10 +745,12 @@
   // The ODIN look: the Green theme's ground taken down to the near black green of ODIN's photos.
   // The colours stay the theme's own; this only darkens the one the page is shown on.
   &[data-odin-default] {
-    --odin-paper: #{unquote("oklch(from var(--pref-bg-color) calc(l * 0.42) c h)")};
-    --odin-tint: #{unquote("oklch(from var(--pref-bg-color) calc(l * 0.62) c h)")};
+    // Two grounds and no more: the page, and one step up for a band, a card and a box. Both keep
+    // the theme's hue with about half its colour, so the page is a calm near black and the
+    // accent is the one strong colour on it.
+    --odin-paper: #{unquote("oklch(from var(--pref-bg-color) calc(l * 0.40) calc(c * 0.5) h)")};
+    --odin-tint: #{unquote("oklch(from var(--pref-bg-color) calc(l * 0.56) calc(c * 0.55) h)")};
     --odin-rule: color-mix(in srgb, var(--odin-ink) 14%, var(--odin-paper));
-    --panel: var(--odin-tint);
 
     &,
     body {
@@ -758,6 +760,43 @@
     // The theme script paints the main part in the theme's own ground; here it lets the page show
     .odin__main {
       background: transparent !important;
+    }
+
+    // The shared button and callout paint with the theme's own ground, the lighter green this
+    // look replaced. Here an outlined button lets its ground show, a filled one writes in the
+    // page's colour, and the notice sits on the same step as every other box.
+    .ocs__btn:not(.fill) {
+      background: transparent;
+    }
+
+    .ocs__btn.accent.fill {
+      color: var(--odin-paper) !important;
+    }
+
+    .ocs__callout {
+      background-color: var(--odin-tint) !important;
+    }
+
+    // The bold part filled the whole width with the accent, the loudest thing on the page. In
+    // this look it is the ground with a little of the accent in it, the words in the text colour
+    // and only the figures in the accent, so the numbers are what stands out.
+    .odin__bold {
+      background: color-mix(in oklab, var(--odin-signal) 12%, var(--odin-paper));
+      border-block: 1px solid color-mix(in oklab, var(--odin-signal) 35%, var(--odin-paper));
+
+      h2,
+      p,
+      dd {
+        color: var(--odin-ink) !important;
+      }
+
+      .ocs__facts.odin__figures dt {
+        color: var(--odin-signal) !important;
+      }
+
+      .ocs__facts.odin__figures > div {
+        border-top-color: color-mix(in oklab, var(--odin-signal) 35%, var(--odin-paper));
+      }
     }
 
     // The ground is dark, so the black logo is turned light
