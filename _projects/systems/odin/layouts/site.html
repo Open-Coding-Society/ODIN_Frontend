@@ -169,6 +169,8 @@
       name: {{ page_name | jsonify }},
       routes,
       lists: { menu: {{ site.odin.menu | jsonify }}, hubs: {{ site.odin.hubs | jsonify }}, footer: {{ site.odin.footer | jsonify }} },
+      // The other pages whose sections this page shows too, from its front matter as odin_borrow
+      borrow: {{ page.odin_borrow | jsonify }} ?? [],
       titles: { loading: {{ ui.loading | jsonify }}, error: {{ ui.error_title | jsonify }} },
       {%- if page.odin_app %}
       onReady,

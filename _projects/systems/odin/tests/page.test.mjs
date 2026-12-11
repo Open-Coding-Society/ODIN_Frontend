@@ -190,3 +190,30 @@ test('an older load that finishes after a newer one changes nothing', async () =
   assert.equal(document.title, 'Example Site');
   assert.deepEqual(reports, []);
 });
+
+test('a page shows the sections of the pages it borrows from, by page name', () => {
+  const other = { title: 'About', sections: [{ name: 'goal', title: 'Our goal' }] };
+  const context = pageContext({ site: SITE, pages: PAGES, page: HOME, name: 'home', routes: ROUTES, borrowed: { about: other } });
+  assert.equal(context.from.about.goal.title, 'Our goal');
+  assert.equal(context.sections.hero.title, 'Example');
+  // Without a borrow list there is nothing in from
+  assert.deepEqual(Object.keys(pageContext({ site: SITE, pages: PAGES, page: HOME, name: 'home', routes: ROUTES }).from), []);
+});
+
+test('showPage loads each page the page borrows from and writes its words', async () => {
+  const goal = h('p', { 'data-odin-text': 'from.about.goal.title' });
+  const ready = h('div', { 'data-odin-state': 'ready', hidden: '' }, goal);
+  const document = fakeDocument(h('body', {}, h('div', { 'data-odin-state': 'loading' }), h('div', { 'data-odin-state': 'error', hidden: '' }), ready));
+  const asked = [];
+  const content = {
+    ...contentOf(),
+    page: async (wanted) => {
+      asked.push(wanted);
+      return wanted === 'about' ? { title: 'About', sections: [{ name: 'goal', title: 'Our goal' }] } : HOME;
+    },
+  };
+  const shown = await showPage({ document, content, name: 'home', routes: ROUTES, borrow: ['about'], titles: TITLES });
+  assert.equal(shown, true);
+  assert.deepEqual(asked, ['home', 'about']);
+  assert.equal(goal.textContent, 'Our goal');
+});

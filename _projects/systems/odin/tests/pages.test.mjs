@@ -13,7 +13,7 @@ const read = (path) => readFileSync(new URL(path, kit), 'utf8');
 const SITE = ['name', 'tagline', 'phone', 'email', 'address', 'copyright', 'instagram', 'linkedin', 'logo_dark', 'logo_light',
   'icon', 'notice_title', 'notice', 'notice_short'];
 const PAGES = {
-  home: { welcome: ['title', 'text', 'image', 'image_alt'], eyes: ['image', 'image_alt'] },
+  home: { welcome: ['kicker', 'title', 'text', 'image', 'image_alt', 'action'], approach: ['kicker', 'title', 'text'], explore: ['title'], eyes: ['image', 'image_alt'] },
   product: {
     opening: ['kicker', 'title', 'text', 'image', 'image_alt'],
     still: ['image', 'image_alt'],
@@ -48,8 +48,14 @@ const ITEM = ['title', 'text'];
 const PERSON = ['kicker', 'title', 'image', 'image_alt', 'image_link'];
 const MENU_ITEM = ['name', 'title', 'description', 'menu', 'current'];
 
+// The other pages a page file shows sections of, from its front matter as odin_borrow.
+function borrowsOf(file) {
+  const found = read(file).match(/^odin_borrow: \[([^\]]*)\]$/m);
+  return found ? found[1].split(',').map((name) => name.trim()) : [];
+}
+
 // Content in that shape, with the path itself as each value.
-function contextFor(page) {
+function contextFor(page, borrow = []) {
   const record = (keys, prefix) => Object.fromEntries(keys.map((key) => [key, `${prefix}.${key}`]));
   const sections = {};
   for (const [name, parts] of Object.entries(PAGES[page])) {
@@ -66,6 +72,7 @@ function contextFor(page) {
     // As the page context builds it: only the pages with an address here
     pages: Object.fromEntries(routedNames().map((name) => [name, record(['name', 'title', 'description', 'menu'], `pages.${name}`)])),
     sections,
+    from: Object.fromEntries(borrow.map((other) => [other, contextFor(other).sections])),
   };
 }
 
@@ -118,7 +125,7 @@ test('every page file shows a page the backend has', () => {
 
 test('every path a page asks for is a part the backend sends for that page', () => {
   for (const [file, name] of Object.entries(pageNames())) {
-    assert.ok(assertPathsExist(file, contextFor(name)) > 0, `${file} asks the backend for nothing`);
+    assert.ok(assertPathsExist(file, contextFor(name, borrowsOf(file))) > 0, `${file} asks the backend for nothing`);
   }
 });
 
@@ -143,11 +150,19 @@ test('the pages use the shared OCS pieces where one does the job, not a kit copy
   }
 });
 
-test('the home page is short: one opening, and a card for each hub, the whole card its link', () => {
+test('the home page opens on the mission and the eyes, then the approach, a card for each hub and the steps', () => {
   const home = read('pages/home.md');
+  assert.match(home, /data-odin-gaze/);
+  // The mission and the steps are the product page's own sections, so the backend holds one copy
+  assert.deepEqual(borrowsOf('pages/home.md'), ['product']);
+  assert.match(home, /data-odin-paragraphs="from\.product\.goal\.text"/);
+  assert.match(home, /data-odin-text="sections\.approach\.title"/);
   assert.match(home, /<ul class="odin__hubs" data-odin-if="hubs" data-odin-each="hubs">/);
   assert.match(home, /<a class="ocs__nav-card" data-odin-route="item\.name">/);
-  assert.doesNotMatch(home, /<section/);
+  assert.match(home, /data-odin-each="from\.product\.steps\.items"/);
+  // The two buttons lead to parts of the same page
+  assert.match(home, /href="#odin-explore"/);
+  assert.match(home, /href="#odin-steps"/);
 });
 
 test('the product page holds the demo, with the line that it is not a medical test before it', () => {

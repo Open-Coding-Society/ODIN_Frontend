@@ -2,72 +2,147 @@
 // Built from the shared ocs__ pieces where there is one; every colour is the theme's.
 
 .odin {
-  // Home: the photo is the whole window, behind the header too, faded so any theme's text reads on
-  // it. The page is exactly one screen and does not scroll, unless the window is too short for it.
-  &:has(.odin__hero) {
-    body {
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
+  // Home opens on the name, two buttons and the eyes that follow the mouse, over the headset
+  // photo dimmed so the words stand out. It is shorter than the window, so the mission shows below.
+  .odin__hero {
+    align-items: center;
+    min-height: min(34rem, 72vh);
 
-      @media (min-height: 38rem) {
-        height: 100vh;
-        height: 100dvh;
-        min-height: 0;
-        overflow: hidden;
-      }
+    .odin__cover-photo {
+      opacity: 0.3;
     }
 
-    .odin__header {
-      position: relative;
-      border-bottom-color: transparent;
-      background: none;
-    }
-
-    .odin__main {
-      display: grid;
-      flex: 1;
-      align-items: center;
-      min-height: 0;
-    }
-
-    // A picked theme paints the page itself, so the photo sits over that and under everything else
-    .odin__hero-inner,
-    .odin__small-print {
-      position: relative;
-      z-index: 1;
+    .ocs__badge {
+      width: fit-content;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
   }
 
-  .odin__hero-photo {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    object-fit: cover;
-    opacity: 0.5;
+  // The mission as the headline: its first line large, the next one under it as the lead
+  .odin__hero-mission {
+    p:first-child {
+      max-width: 15em;
+      font-size: clamp(2.1rem, 4.8vw, 4rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+
+    p + p {
+      max-width: $odin-line-width;
+      color: var(--odin-quiet);
+      font-size: $odin-text-subheading;
+    }
   }
 
-  // A dark photo greys a light page more than it darkens a dark one
-  &[data-odin-tone="light"] .odin__hero-photo {
-    opacity: 0.16;
+  // An arrow on the way in, a play mark on the way through the steps
+  .odin__hero-links {
+    a:first-child::after {
+      content: "\2192";
+      margin-left: 0.5em;
+    }
+
+    a:last-child::before {
+      content: "\25B7";
+      margin-right: 0.5em;
+    }
   }
 
-  // The name at the top, in the middle, and the ways in below it in one row
+  &[data-odin-tone="light"] .odin__hero .odin__cover-photo {
+    opacity: 0.12;
+  }
+
   .odin__hero-inner {
-    display: grid;
-    gap: clamp(2rem, 8vh, 5.5rem);
-    text-align: center;
+    position: relative;
+    align-items: center;
+  }
 
-    .ocs__lead {
-      margin: 0 auto;
+  // The eyes, larger, on their own half of the opening (above the words on a phone)
+  .odin__gaze--hero {
+    gap: clamp(0.75rem, 2vw, 1.5rem);
+    margin: 0;
+
+    .odin__eye {
+      width: clamp(5rem, 13vw, 9rem);
+      height: clamp(3.1rem, 8vw, 5.5rem);
     }
 
-    h1 {
-      font-size: clamp(2.5rem, 8vw, 7rem);
-      line-height: 1;
+    .odin__pupil {
+      width: clamp(1.7rem, 4.4vw, 3rem);
+      height: clamp(1.7rem, 4.4vw, 3rem);
+      border-width: clamp(0.4rem, 1vw, 0.75rem);
+      translate: calc(var(--odin-look-x, 0) * 2.2rem) calc(var(--odin-look-y, 0) * 1rem);
+    }
+
+    @include odin-narrow {
+      order: -1;
+    }
+  }
+
+  // How ODIN is different: the label and heading behind an accent bar, a thin line, then the sentences
+  .odin__approach {
+    align-items: center;
+
+    h2 {
+      font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+      line-height: 1.15;
+      text-wrap: balance;
+    }
+  }
+
+  .odin__approach-head {
+    padding-left: $odin-gap;
+    border-left: 3px solid var(--odin-signal);
+  }
+
+  .odin__approach-kicker {
+    color: var(--odin-signal);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .odin__approach-text {
+    padding-left: $odin-space-block;
+    border-left: $odin-rule-line;
+
+    @include odin-narrow {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+
+  // Each card's sign, drawn in the theme's accent: the shape comes from the page it leads to
+  .odin__hub-icon {
+    display: block;
+    width: 2rem;
+    height: 2rem;
+    margin-bottom: 0.75rem;
+    background: var(--odin-signal);
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: contain;
+  }
+
+  .odin__hubs {
+    a[href$="/product/"] .odin__hub-icon {
+      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 5C6.5 5 2.4 9.2 1 12c1.4 2.8 5.5 7 11 7s9.6-4.2 11-7c-1.4-2.8-5.5-7-11-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z'/%3E%3C/svg%3E");
+    }
+
+    a[href$="/about/"] .odin__hub-icon {
+      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 11c4.8 0 9 2.4 9 6v3H3v-3c0-3.6 4.2-6 9-6z'/%3E%3C/svg%3E");
+    }
+
+    a[href$="/contact/"] .odin__hub-icon {
+      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M3 4h18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 3.2V18h18V7.2l-9 6-9-6zM4.6 6 12 10.9 19.4 6H4.6z'/%3E%3C/svg%3E");
+    }
+
+    a[href$="/account/"] .odin__hub-icon {
+      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22zm0 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 10c-2.9 0-5.4 1.3-6.6 3.3a9 9 0 0 0 13.2 0C17.4 16.3 14.9 15 12 15z'/%3E%3C/svg%3E");
     }
   }
 
@@ -83,9 +158,9 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    // A phone: two by two, names only, so all four fit on the one screen
-    @include odin-narrow {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    // A phone: one card under another (a tablet keeps two across)
+    @media (max-width: 36rem) {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -95,7 +170,7 @@
     padding: $odin-space-block $odin-space-block ($odin-space-block * 2);
 
     @include odin-narrow {
-      padding: $odin-gap;
+      padding: $odin-gap $odin-gap ($odin-gap * 2.5);
     }
 
     border-radius: $odin-radius;
@@ -113,10 +188,6 @@
       flex-basis: auto;
       color: var(--odin-quiet);
       font-size: $odin-text-caption;
-
-      @include odin-narrow {
-        display: none;
-      }
     }
 
     // An arrow that moves on with the pointer
@@ -128,10 +199,6 @@
       color: var(--odin-signal);
       font-size: $odin-text-subheading;
       transition: translate 0.2s ease;
-
-      @include odin-narrow {
-        display: none;
-      }
     }
 
     &:hover::after {

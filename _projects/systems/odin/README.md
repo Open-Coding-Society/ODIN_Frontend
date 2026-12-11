@@ -92,7 +92,7 @@ Two choices that differ from other kits, and why:
 
 | Page file | Address | Shows |
 |---|---|---|
-| `pages/home.md` | `/` | The hub: the short line, the question and the line under it, a numbered card for every other page of the menu (its menu words and description, the whole card a link), and the demo singled out with its button and a short line linking to the regulatory notice in the footer. |
+| `pages/home.md` | `/` | The opening: a short tag, the mission as the headline, two buttons (to the cards and to the steps) and the drawn eyes that follow the mouse, over the dimmed headset photo; the site's name is the page's heading for screen readers. The mission and the four steps are the product page's own sections (`odin_borrow: [product]`, so the backend keeps one copy). Then the "smarter approach" block, and "Explore ODIN": a card for every hub page with its sign, its name and its description, the whole card a link. |
 | `pages/marketing.md` | `/marketing/` | A hub to scroll, the concept marketing plan: the opening beside the headset photo, who it is for, the message, its pillars, the channels, the funnel from first look to pilot, and the metrics. |
 | `pages/about.md` | `/about/` | The page title, the page's one line, the lens photo as a band across the page, the mission's paragraphs, the team as cards with everything showing (each person's photo, name, job, what they studied, their background, their work at ODIN and a LinkedIn link), what the concept site is and what data it keeps. |
 | `pages/product.md` | `/product/` | What ODIN wants to achieve, how an assessment goes, the demo (`odin_app: eye-test`), why the eyes, the figures and who it is for. |
@@ -100,6 +100,8 @@ Two choices that differ from other kits, and why:
 | `pages/admin.md` | `/admin/` | Not in the site menu: an Admin reaches it from the account menu. The page title and line, and the admin console (`odin_app: admin`): accounts, messages and site content, which the backend sends and takes only from an Admin. |
 | `pages/not-found.md` | `/404.html` | What a visitor sees at an address the site does not have: the backend's words and a button home. |
 | `pages/contact.md` | `/contact/` | The page title, the line under it, phone, email and address as a list of named facts, the contact form (`odin_app: contact`), and the EvoNexus logo with its link. |
+
+The top menu stays flat: one plain link per page and no dropdowns, on a computer and on a phone. A new page gets its own link in `odin.menu` in `_config.yml`, and a page with several parts links to them from inside the page.
 
 Pages use the shared OCS pieces where one does the job: `ocs__stack` for things one under
 another (a page's title and the line under it, running text, the home page's opening words, the
