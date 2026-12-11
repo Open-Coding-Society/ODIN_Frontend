@@ -42,6 +42,7 @@ const PAGES = {
   about: { mission: ['text', 'image', 'image_alt'], company: ['title', 'items'], team: ['title', 'text'], project: ['title', 'text'], data: ['title', 'items'] },
   contact: { intro: ['text'], phone: ['title'], email: ['title'], address: ['title'], evonexus: ['image', 'image_alt', 'image_link'] },
   admin: { intro: ['text'] },
+  news: { intro: ['text'] },
   not_found: { message: ['title', 'text', 'action'] },
 };
 const ITEM = ['title', 'text'];

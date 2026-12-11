@@ -57,7 +57,7 @@ const ACCOUNTS = { 'GET /api/odin/admin': () => ({ status: 200, body: { account_
 
 test('the admin page has a tab for each view, and opens on the accounts', async () => {
   const page = await adminPage(ACCOUNTS);
-  assert.deepEqual(VIEWS, ['accounts', 'messages', 'content', 'pilots']);
+  assert.deepEqual(VIEWS, ['accounts', 'messages', 'content', 'pilots', 'updates']);
   for (const view of VIEWS) {
     assert.equal(page.tab(view).getAttribute('role'), 'tab');
     assert.equal(page.tab(view).textContent, `tab_${view}`);

@@ -10,6 +10,7 @@ import { day, fill, h, messageBox, s, table, tiles, when } from './dom.js';
 import { scoreChart, summary } from './records.js';
 import { showMessages } from './admin-messages.js';
 import { showContent } from './admin-content.js';
+import { showUpdates } from './admin-updates.js';
 
 // The sign-ups chart's geometry, and each day's bar: one series, so one colour, from a zero line.
 export const CHART = { width: 640, height: 200, left: 28, right: 8, top: 12, bottom: 28, gap: 2 };
@@ -68,7 +69,7 @@ export function accountFacts(account, say, locale) {
 }
 
 // The admin page's views, in the order of its tabs.
-export const VIEWS = ['accounts', 'messages', 'content', 'pilots'];
+export const VIEWS = ['accounts', 'messages', 'content', 'pilots', 'updates'];
 
 export function start({ document, mount: root, client, words, routes }) {
   const say = { ...words.common, ...words.page };
@@ -107,6 +108,8 @@ export function start({ document, mount: root, client, words, routes }) {
       return showPilots({ document, panel, client, say });
     },
     content: () => showContent({ document, mount, client, say, refused }),
+    updates: () => showUpdates({ document, mount, client, say, locale, refused,
+      isShown: () => mount.getAttribute('aria-labelledby') === 'odin-admin-tab-updates' }),
   };
   function choose(view) {
     for (const tab of tabs) {
