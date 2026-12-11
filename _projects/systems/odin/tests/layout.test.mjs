@@ -73,7 +73,7 @@ test('every word the layout prints is read from the interface file, which has it
 test('a page with a script of its own names it in its front matter, and the interface file has its words', () => {
   const ui = read('data/ui.yml');
   const apps = pages.map((path) => read(path).match(/^odin_app: ([a-z-]+)$/m)?.[1]).filter(Boolean);
-  assert.deepEqual(apps.sort(), ['admin', 'contact', 'eye-test', 'my-account']);
+  assert.deepEqual(apps.sort(), ['admin', 'contact', 'eye-test', 'my-account', 'news']);
   for (const app of apps) {
     assert.ok(readdirSync(new URL('js/', kit)).includes(`${app}.js`), `js/${app}.js does not exist`);
     assert.match(ui, new RegExp(`^${app}:$`, 'm'), `data/ui.yml has no words for ${app}`);

@@ -31,6 +31,7 @@ odin:
     product: "/product/"
     marketing: "/marketing/"
     about: "/about/"
+    news: "/news/"
     contact: "/contact/"
     details: "/details/"
     account: "/account/"
@@ -38,7 +39,7 @@ odin:
     not_found: "/404.html"
   # The pages in the top menu, the cards on the home page and the extra links in the footer, in
   # order. The backend still sends each one's words.
-  menu: [home, product, about]
+  menu: [home, product, about, news]
   hubs: [product, about, contact, account]
   footer: [contact, marketing, details]
   # The template's own account pages, which the ODIN header links to. Their pages, scripts and
