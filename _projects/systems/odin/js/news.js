@@ -74,7 +74,7 @@ export function start({ document, mount: root, client, words }) {
     const answer = await client.get(`${UPDATES_PATH}?kind=${kind}`);
     if (mine !== asked) return;
 
-    if (answer.status !== 200 || !Array.isArray(answer.body?.updates)) {
+    if (answer.status !== 200 || !Array.isArray(answer.body?.updates) || typeof answer.body.today !== 'string') {
       panel.replaceChildren(messageBox(document, answer.status === 0 ? say.offline : say.failed,
         { label: say.retry, onClick: () => choose(kind) }));
       return;

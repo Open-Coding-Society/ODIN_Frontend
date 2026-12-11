@@ -22,14 +22,16 @@ export function formValues(controls) {
 }
 
 // `refused(answer, retry)` shows the admin page's own message for a request that was not answered
-// (sign in, not an Admin, no connection) and says whether it did. `notice` is a line to show
-// above the form, such as "Posted."
-export async function showUpdates({ document, mount, client, say, locale, refused, notice = '' }) {
+// (sign in, not an Admin, no connection) and says whether it did. `isShown()` says whether this tab
+// is still the one on screen, so an answer that comes after the Admin opened another tab does not
+// draw over it. `notice` is a line to show under the form, such as "Posted."
+export async function showUpdates({ document, mount, client, say, locale, refused, isShown = () => true, notice = '' }) {
   const make = (tag, attributes, ...children) => h(document, tag, attributes, ...children);
-  const reload = (line) => showUpdates({ document, mount, client, say, locale, refused, notice: line });
+  const reload = (line) => showUpdates({ document, mount, client, say, locale, refused, isShown, notice: line });
 
   mount.replaceChildren(make('p', { role: 'status' }, say.loading));
   const answer = await client.get(`${UPDATES_PATH}?kind=all`);
+  if (!isShown()) return;
   if (refused(answer, () => reload(''))) return;
   if (answer.status !== 200 || !Array.isArray(answer.body?.updates)) {
     mount.replaceChildren(messageBox(document, say.updates_failed, { label: say.retry, onClick: () => reload('') }));
@@ -54,7 +56,7 @@ export async function showUpdates({ document, mount, client, say, locale, refuse
       make('label', { class: 'ocs__label', for: id }, say[`label_${key}`]), controls[key], problems[key]);
   });
   const post = make('button', { class: 'ocs__btn medium accent fill', type: 'submit' }, say.post_update);
-  const status = make('p', { role: 'status' }, notice);
+  const status = make('p', { role: 'status', tabindex: '-1' }, notice);
   const form = make('form', { class: 'ocs__card ocs__stack', 'aria-labelledby': 'odin-update-form-title' },
     make('h2', { id: 'odin-update-form-title' }, say.update_form_title),
     make('div', { class: 'ocs__grid--col2' }, fields[0], fields[2]),
@@ -73,11 +75,13 @@ export async function showUpdates({ document, mount, client, say, locale, refuse
     post.disabled = true;
     status.textContent = say.posting;
     const posted = await client.post(UPDATES_PATH, formValues(controls));
+    if (!isShown()) return;
     if (posted.status === 201) { await reload(say.posted); return; }
     post.disabled = false;
     status.textContent = '';
-    if (refused(posted, () => reload(''))) return;
-    status.append(make('span', { role: 'alert' }, posted.body?.message || say.post_failed));
+    // With no connection the form stays, so what was typed is not lost
+    if (posted.status !== 0 && refused(posted, () => reload(''))) return;
+    status.append(make('span', { role: 'alert' }, posted.status === 0 ? say.offline : posted.body?.message || say.post_failed));
     // The backend names each field it could not take, with what is wrong with it
     const errors = posted.status === 400 && posted.body?.errors ? posted.body.errors : {};
     let first = null;
@@ -91,27 +95,37 @@ export async function showUpdates({ document, mount, client, say, locale, refuse
     if (first) first.focus();
   });
 
-  // The posted items, each with a Remove button. The first press asks, the second removes.
+  // The posted items, each with a Remove button. Pressing it asks first: Cancel takes the place of
+  // Remove, so a double press cannot remove anything, and "Yes, remove" sits beside it.
   const items = answer.body.updates.map((item) => {
     const remove = make('button', { class: 'ocs__btn small', type: 'button', 'data-update': item.id }, say.remove_update);
+    const cancel = make('button', { class: 'ocs__btn small', type: 'button' }, say.remove_cancel);
+    const yes = make('button', { class: 'ocs__btn small accent', type: 'button', 'data-remove': item.id }, say.remove_yes);
     const problem = make('span', { role: 'alert' });
-    let asked = false;
-    remove.addEventListener('click', async () => {
-      if (!asked) {
-        asked = true;
-        remove.textContent = say.remove_confirm;
-        return;
-      }
-      remove.disabled = true;
+    const row = make('p', { class: 'ocs__links' }, remove, problem);
+    remove.addEventListener('click', () => {
       problem.textContent = '';
+      row.replaceChildren(cancel, yes, problem);
+      cancel.focus();
+    });
+    cancel.addEventListener('click', () => {
+      row.replaceChildren(remove, problem);
+      remove.focus();
+    });
+    yes.addEventListener('click', async () => {
+      yes.disabled = true;
+      cancel.disabled = true;
       const removed = await client.remove(`${UPDATES_PATH}/${item.id}`);
+      if (!isShown()) return;
+      // An item someone else already removed is gone too
       if (removed.status === 200 || removed.status === 404) { await reload(say.removed); return; }
-      remove.disabled = false;
-      if (refused(removed, () => reload(''))) return;
-      problem.textContent = removed.body?.message || say.remove_failed;
+      yes.disabled = false;
+      cancel.disabled = false;
+      if (removed.status !== 0 && refused(removed, () => reload(''))) return;
+      problem.textContent = removed.status === 0 ? say.offline : removed.body?.message || say.remove_failed;
     });
     const shown = card(document, item, say, locale);
-    shown.append(make('p', { class: 'ocs__links' }, remove, problem));
+    shown.append(row);
     return shown;
   });
 
@@ -120,4 +134,6 @@ export async function showUpdates({ document, mount, client, say, locale, refuse
     make('section', { class: 'ocs__stack', 'aria-labelledby': 'odin-update-list-title' },
       make('h2', { id: 'odin-update-list-title' }, say.updates_list),
       items.length ? items : messageBox(document, say.no_updates))));
+  // After a post or a remove, the keyboard and a screen reader land on the line that says so
+  if (notice) status.focus();
 }

@@ -115,6 +115,24 @@ test('a failed or unreachable backend shows a line and a way to try again', asyn
   assert.match(offline.mount.textContent, /offline/);
 });
 
+test('a slow answer to an earlier pick does not replace the newer pick', async () => {
+  let release;
+  const slow = new Promise((done) => { release = done; });
+  const mount = h('div');
+  const client = { get: async (path) => { if (path.endsWith('=all')) await slow; return path.endsWith('=all') ? ok(ITEMS) : ok([ITEMS[1]]); } };
+  start({ document: fakeDocument(mount), mount, client, words: { common: {}, page: say } });
+  await mount.querySelectorAll('[data-kind="event"]')[0].press();
+  await settled();
+  release();
+  await settled();
+  assert.deepEqual(mount.byTag('h3').map((title) => title.textContent), ['Event D']);
+});
+
+test('an answer with no date for today counts as failed', async () => {
+  const page = await newsPage({ all: { status: 200, body: { updates: ITEMS } } });
+  assert.match(page.mount.textContent, /failed/);
+});
+
 test('the page file names the script and has a place for it', () => {
   const page = read('pages/news.md');
   assert.match(page, /^odin_app: news$/m);
@@ -126,8 +144,9 @@ test('the script uses only ocs__ classes and has every word it shows', () => {
   const script = read('js/news.js');
   for (const name of new Set(script.match(/\b[a-z]+__[\w-]+/g))) assert.match(name, /^ocs__/, `${name} is not an ocs__ class`);
   const words = read('data/ui.yml');
-  const section = words.slice(words.indexOf('\nnews:\n'), words.indexOf('\ncontact:\n'));
-  for (const key of WORDS.filter((word) => !['loading', 'offline', 'retry'].includes(word))) {
-    assert.match(section, new RegExp(`^  ${key}: "`, 'm'), `ui.yml has no news.${key}`);
+  const has = (section, key) => new RegExp(`^  ${key}: "`, 'm').test(words.split(new RegExp(`^${section}:$`, 'm'))[1].split(/^\S/m)[0]);
+  const used = [...new Set([...script.matchAll(/\bsay\.([a-z_]+)/g)].map((match) => match[1]))];
+  for (const key of [...used, ...KINDS.map((kind) => `pick_${kind}`), 'kind_event', 'kind_press', 'kind_news']) {
+    assert.ok(has('news', key) || has('app', key), `ui.yml has no word for ${key}`);
   }
 });

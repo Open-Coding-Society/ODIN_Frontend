@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { FIELDS, formValues, showUpdates } from '../js/admin-updates.js';
 import { UPDATES_PATH } from '../js/news.js';
-import { fakeDocument, h } from './fake-dom.mjs';
+import { fakeDocument, focus, h } from './fake-dom.mjs';
 
 const kit = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, kit), 'utf8');
@@ -13,7 +13,7 @@ const read = (path) => readFileSync(new URL(path, kit), 'utf8');
 // each word the tab uses is there.
 const ADMIN_WORDS = read('data/ui.yml').split(/^admin:$/m)[1].split(/^\S/m)[0];
 const say = Object.fromEntries([...ADMIN_WORDS.matchAll(/^ {2}([a-z_]+): "/gm)].map(([, key]) => [key, key]));
-for (const key of ['loading', 'retry']) say[key] = key;
+for (const key of ['loading', 'retry', 'offline']) say[key] = key;
 
 const ITEMS = [
   { id: 4, kind: 'event', title: 'Event D', day: '2027-01-15', link: null, summary: null },
@@ -40,7 +40,8 @@ async function tab(routes) {
   const control = (key) => mount.querySelectorAll(`[name="${key}"]`)[0];
   const type = (values) => { for (const [key, value] of Object.entries(values)) control(key).value = value; };
   const removeButton = (id) => mount.querySelectorAll(`[data-update="${id}"]`)[0];
-  return { mount, calls, refusals, form, control, type, removeButton };
+  const yesButton = (id) => mount.querySelectorAll(`[data-remove="${id}"]`)[0];
+  return { mount, calls, refusals, form, control, type, removeButton, yesButton };
 }
 
 test('the form has a labelled field for each part of an item, held to the backend\'s limits', async () => {
@@ -101,20 +102,45 @@ test('each posted item has a Remove button that asks first, then removes it', as
   });
   assert.deepEqual(page.mount.byTag('h3').map((title) => title.textContent), ['Event D', 'Event B']);
   await page.removeButton(4).press();
-  assert.equal(page.removeButton(4).textContent, 'remove_confirm');
-  assert.equal(page.calls.length, 1, 'the first press must not remove anything');
+  // Cancel now sits where Remove was, so a double press removes nothing
+  const row = page.yesButton(4) && page.mount.byTag('article')[0].byTag('button');
+  assert.deepEqual(row.map((button) => button.textContent), ['remove_cancel', 'remove_yes']);
+  assert.equal(focus.element, row[0]);
+  await row[0].press();
+  assert.equal(page.calls.length, 1, 'asking and cancelling must not remove anything');
+  assert.equal(page.removeButton(4).textContent, 'remove_update');
   await page.removeButton(4).press();
+  await page.yesButton(4).press();
   assert.deepEqual(page.calls[1], { method: 'DELETE', path: `${UPDATES_PATH}/4`, body: undefined });
   assert.deepEqual(page.mount.byTag('h3').map((title) => title.textContent), ['Event B']);
   assert.match(page.mount.textContent, /removed/);
+  assert.equal(focus.element.getAttribute('role'), 'status');
 });
 
 test('a remove that fails says so and leaves the item', async () => {
   const page = await tab({ [LIST]: listed(ITEMS), [`DELETE ${UPDATES_PATH}/2`]: () => ({ status: 500, body: null }) });
   await page.removeButton(2).press();
-  await page.removeButton(2).press();
+  await page.yesButton(2).press();
   assert.match(page.mount.textContent, /remove_failed/);
   assert.equal(page.mount.byTag('article').length, 2);
+  assert.equal(page.yesButton(2).disabled, false);
+});
+
+test('with no connection a post keeps the form and what was typed', async () => {
+  const page = await tab({ [LIST]: listed([]), [`POST ${UPDATES_PATH}`]: () => ({ status: 0, body: null }) });
+  page.type({ title: 'A talk', day: '2026-12-12' });
+  await page.form().submit();
+  assert.match(page.mount.textContent, /offline/);
+  assert.equal(page.control('title').value, 'A talk');
+  assert.deepEqual(page.refusals, [200], 'the page must not swap the form for its offline box');
+});
+
+test('an answer that comes after another tab was opened draws nothing', async () => {
+  const mount = h('div');
+  let shown = true;
+  const client = { get: async () => { shown = false; return listed(ITEMS)(); } };
+  await showUpdates({ document: fakeDocument(mount), mount, client, say, refused: () => false, isShown: () => shown });
+  assert.equal(mount.byTag('form').length, 0);
 });
 
 test('a visitor who is not an Admin, and a list that fails, each get the page\'s own message', async () => {
@@ -124,6 +150,16 @@ test('a visitor who is not an Admin, and a list that fails, each get the page\'s
   signedOut.type({ title: 'A talk', day: '2026-12-12' });
   await signedOut.form().submit();
   assert.deepEqual(signedOut.refusals, [200, 401]);
+});
+
+test('every word the tab shows is in the interface file', () => {
+  const words = read('data/ui.yml');
+  const has = (section, key) => new RegExp(`^  ${key}: "`, 'm').test(words.split(new RegExp(`^${section}:$`, 'm'))[1].split(/^\S/m)[0]);
+  const used = [...new Set([...read('js/admin-updates.js').matchAll(/\bsay\.([a-z_]+)/g)].map((match) => match[1]))];
+  assert.ok(used.length > 10);
+  for (const key of [...used, ...FIELDS.map(({ key: name }) => `label_${name}`), 'kind_event', 'kind_press', 'kind_news']) {
+    assert.ok(has('admin', key) || has('app', key), `ui.yml has no word for ${key}`);
+  }
 });
 
 test('the tab uses only ocs__ classes', () => {

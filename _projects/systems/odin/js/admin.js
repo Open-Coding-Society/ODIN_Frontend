@@ -108,7 +108,8 @@ export function start({ document, mount: root, client, words, routes }) {
       return showPilots({ document, panel, client, say });
     },
     content: () => showContent({ document, mount, client, say, refused }),
-    updates: () => showUpdates({ document, mount, client, say, locale, refused }),
+    updates: () => showUpdates({ document, mount, client, say, locale, refused,
+      isShown: () => mount.getAttribute('aria-labelledby') === 'odin-admin-tab-updates' }),
   };
   function choose(view) {
     for (const tab of tabs) {
