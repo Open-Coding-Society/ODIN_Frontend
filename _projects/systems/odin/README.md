@@ -37,7 +37,7 @@ from. This file lists what the kit holds as each part is added.
 | `js/tone.js` | Writes `data-odin-tone` (`light` or `dark`) on the html element from the page's real background. The styles use it to turn the black logo white on a dark theme. The backend's `logo_light` is not used: its mark is black, so it is lost on a dark ground. |
 | `js/santa.js` | A small pixel Santa that follows the pointer, on every page but the demo. It shows only while the visitor's theme is the Christmas one, and the Pixel Santa switch on the Preferences page turns it off. |
 | `js/season.js` | Says whether the page is wearing the Christmas theme: the three colours the OCS theme script writes on the html element are the Christmas preset's. Any theme with those colours counts, so the AI theme's Christmas suggestion does too. |
-| `sass/` | The kit's styles. `main.scss` imports the partials; `_tokens.scss` holds the sizes, the spaces and the colour aliases. |
+| `sass/` | The kit's styles. `main.scss` imports the partials; `_tokens.scss` holds the sizes, the spaces and the colour aliases. The aliases for the shared pieces (`--panel`, `--ui-border`, `--text-muted`) are marked important, because the theme script writes its own values for them on the html element. The ODIN look (a visitor with no saved theme, `data-odin-default` in `_site.scss`) has two grounds made from the theme's own: the page, and one step up for a band, a card and a box. |
 | `tests/` | Node tests. Run `node --test _projects/systems/odin/tests/*.test.mjs` from the repo root. |
 
 Edit the sources here. Never edit a published copy.
