@@ -3,7 +3,8 @@
 //   Accounts: every account, its demo runs and how many people have signed up (GET /api/odin/admin).
 //     An account still waiting for verification can be activated, through the template's own
 //     POST /api/user/<uid>/verify, and an account's name opens its details and scores over time.
-//   Inbox: what visitors sent: contact form messages (admin-messages.js), the chat's page feedback
+//   Inbox: what visitors sent: contact form messages (admin-messages.js, whose tab says how many
+//     are new, "Messages (3)"), the chat's page feedback
 //     (admin-feedback.js) and pilot requests (pilots.js).
 //   News: the news and events ODIN posts (admin-updates.js) and the VR headlines (admin-resources.js).
 // The Admin signs in with the template's own login.
@@ -126,11 +127,25 @@ export function start({ document, mount: root, client, words, routes }) {
   // A number beside a section or a tab, empty until the backend has said it
   const counter = () => make('span', { class: 'ocs__status-pill ocs__status-pill--neutral odin__admin-count', hidden: true });
   const counters = {};
+  const tabNames = {};
   function setCount(key, value) {
+    // The Messages tab says its number in its name, "Messages (3)", and just "Messages" at 0
+    if (key === 'messages') {
+      tabNames.messages.textContent = value ? fill(say.tab_messages_count, { count: value }) : say.tab_messages;
+      return;
+    }
     const element = counters[key];
     if (!element) return;
     element.hidden = value === null || value === undefined;
     element.textContent = element.hidden ? '' : String(value);
+  }
+  // The inbox's last numbers, so one that changes on its own (the messages, after an action)
+  // updates the section's number too
+  const inbox = { messages: null, feedback: null, pilots: null };
+  function setInbox(counts) {
+    Object.assign(inbox, counts);
+    for (const [view, value] of Object.entries(counts)) setCount(view, value);
+    setCount('section-inbox', sectionCount(sectionOf('messages'), inbox));
   }
 
   // The sections down the left side
@@ -150,15 +165,17 @@ export function start({ document, mount: root, client, words, routes }) {
   const mount = make('div', { class: 'ocs__tabs-panels odin__admin-panel', id: 'odin-admin-panel', role: 'tabpanel', tabindex: '-1' });
   const tabs = VIEWS.map((view) => {
     counters[view] = counter();
+    tabNames[view] = make('span', {}, say[`tab_${view}`]);
     return make('button', {
       class: 'ocs__tabs-btn', type: 'button', role: 'tab', id: `odin-admin-tab-${view}`,
       'aria-controls': 'odin-admin-panel', 'data-view': view,
-    }, make('span', {}, say[`tab_${view}`]), counters[view]);
+    }, tabNames[view], view === 'messages' ? null : counters[view]);
   });
   const tabList = make('div', { class: 'ocs__tabs-list', role: 'tablist', 'aria-labelledby': 'odin-admin-title' }, tabs);
   const show = {
     accounts: load,
-    messages: () => showMessages({ document, mount, client, say, locale, refused }),
+    messages: () => showMessages({ document, mount, client, say, locale, refused,
+      onCount: (count) => setInbox({ messages: Number.isInteger(count) && count >= 0 ? count : null }) }),
     feedback: () => showFeedback({ document, mount, client, say, locale, refused }),
     pilots: () => {
       const panel = make('div', { class: 'ocs__stack' });
@@ -175,9 +192,7 @@ export function start({ document, mount: root, client, words, routes }) {
   // not have, or cannot answer, gets no number.
   async function countInbox() {
     const [messages, feedback, pilots] = await Promise.all([client.get(MESSAGES_PATH), client.get(FEEDBACK_PATH), client.get(PILOTS_PATH)]);
-    const counts = inboxCounts({ messages, feedback, pilots });
-    for (const [view, value] of Object.entries(counts)) setCount(view, value);
-    setCount('section-inbox', sectionCount(sectionOf('messages'), counts));
+    setInbox(inboxCounts({ messages, feedback, pilots }));
   }
 
   function choose(view) {

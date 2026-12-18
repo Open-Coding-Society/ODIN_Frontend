@@ -15,6 +15,10 @@ export const FIELDS = [
 
 export const CONTACT_PATH = '/api/odin/contact';
 
+// The topics a visitor may pick, the backend's own (model/odin_message.py). Left blank, the backend
+// picks one from the message's words.
+export const TOPICS = ['pilot', 'school', 'press', 'general'];
+
 // What the visitor typed, with the spaces around each value taken off.
 export function formValues(controls) {
   return Object.fromEntries(FIELDS.map(({ key }) => [key, String(controls[key].value ?? '').trim()]));
@@ -54,6 +58,11 @@ export function start({ document, mount, client, words }) {
       return make('div', { class: 'ocs__field' },
         make('label', { class: 'ocs__label', for: id }, say[`label_${key}`]), controls[key], problems[key]);
     });
+    const topic = make('select', { class: 'ocs__input', id: 'odin-contact-topic', name: 'topic' },
+      make('option', { value: '' }, say.topic_none),
+      TOPICS.map((value) => make('option', { value }, say[`topic_${value}`])));
+    const topicField = make('div', { class: 'ocs__field' },
+      make('label', { class: 'ocs__label', for: 'odin-contact-topic' }, say.label_topic), topic);
     const send = make('button', { class: 'ocs__btn medium accent fill', type: 'submit' }, say.send);
     const pilot = make('input', { type: 'checkbox', id: 'odin-pilot-request', 'aria-describedby': 'odin-trial-help' });
     const organization = make('input', { class: 'ocs__input', maxlength: 120, autocomplete: 'organization' });
@@ -75,7 +84,7 @@ export function start({ document, mount, client, words }) {
       make('div', { class: 'ocs__grid--col2' }, fields.slice(0, 2)),
       make('label', {}, pilot, ' ', say.request_pilot),
       make('p', { id: 'odin-trial-help', class: 'odin__aside' }, say.trial_help),
-      orgField, fields[2],
+      orgField, topicField, fields[2],
       make('p', { class: 'ocs__links' }, send),
       status);
 
@@ -98,6 +107,8 @@ export function start({ document, mount, client, words }) {
       const payload = formValues(controls);
       const isPilot = pilot.checked;
       if (isPilot) payload.organization = organization.value.trim();
+      // A trial request goes to its own table, which keeps no topic
+      else if (TOPICS.includes(topic.value)) payload.topic = topic.value;
       const answer = await client.post(isPilot ? '/api/odin/pilots' : CONTACT_PATH, payload);
       send.disabled = false;
       form.removeAttribute('aria-busy');
