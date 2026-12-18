@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { asksForTrial, CONTACT_PATH, FIELDS, formValues, refusal, start } from '../js/contact.js';
+import { asksForTrial, CONTACT_PATH, FIELDS, formValues, refusal, start, TOPICS } from '../js/contact.js';
 import { fakeDocument, focus, h } from './fake-dom.mjs';
 
 // Each word is its own name, so a test can look for it
 const KEYS = ['form_title', 'label_name', 'label_email', 'label_message', 'send', 'sending', 'sent', 'send_another',
-  'check_fields', 'too_many', 'failed', 'offline'];
+  'check_fields', 'too_many', 'failed', 'offline', 'label_topic', 'topic_none', 'topic_pilot', 'topic_school', 'topic_press',
+  'topic_general'];
 const say = Object.fromEntries(KEYS.map((key) => [key, key]));
 const TYPED = { name: '  Ada Lovelace ', email: 'ada@example.com', message: 'How do I get a demo?' };
 
@@ -131,4 +132,32 @@ test('a link with ?trial opens the form asking for a trial', () => {
   assert.equal(asksForTrial('?trial'), true);
   assert.equal(asksForTrial(''), false);
   assert.equal(asksForTrial(undefined), false);
+});
+
+test('a visitor may say what the message is about, and leaving it blank sends no topic', async () => {
+  const page = contactPage({ status: 201, body: { id: 1 } }, { status: 201, body: { id: 2 } });
+  const topic = page.control('topic');
+  assert.equal(topic.tagName, 'SELECT');
+  assert.equal(topic.getAttribute('required'), null);
+  assert.equal(page.mount.querySelectorAll(`[for="${topic.getAttribute('id')}"]`)[0].textContent, 'label_topic');
+  assert.deepEqual(topic.byTag('option').map((option) => option.getAttribute('value')), ['', ...TOPICS]);
+  page.type({ ...TYPED, topic: 'press' });
+  await page.form().submit();
+  assert.equal(page.seen[0].body.topic, 'press');
+  await page.mount.querySelectorAll('[type="button"]')[0].press();
+  page.type({ ...TYPED, topic: '' });
+  await page.form().submit();
+  assert.equal(Object.hasOwn(page.seen[1].body, 'topic'), false);
+});
+
+test('a trial request never carries a topic, since the pilot form keeps none', async () => {
+  const page = contactPage({ status: 201, body: { id: 1 } });
+  page.type({ ...TYPED, topic: 'press' });
+  const pilot = page.mount.querySelectorAll('[id="odin-pilot-request"]')[0];
+  pilot.checked = true;
+  await pilot.change();
+  page.mount.byTag('input').find((input) => input.getAttribute('autocomplete') === 'organization').value = 'Clinic';
+  await page.form().submit();
+  assert.equal(page.seen[0].path, '/api/odin/pilots');
+  assert.equal(Object.hasOwn(page.seen[0].body, 'topic'), false);
 });
