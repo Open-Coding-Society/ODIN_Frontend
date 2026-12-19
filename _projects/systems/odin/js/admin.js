@@ -14,11 +14,11 @@ import { scoreChart, summary } from './records.js';
 import { initials } from './my-account.js';
 import { MESSAGES_PATH, showMessages } from './admin-messages.js';
 import { FEEDBACK_PATH, showFeedback } from './admin-feedback.js';
-import { showPilots } from './pilots.js';
+import { PILOTS_PATH, showPilots } from './pilots.js';
 import { showUpdates } from './admin-updates.js';
 import { showResources } from './admin-resources.js';
 
-export const PILOTS_PATH = '/api/odin/pilots';
+export { PILOTS_PATH };
 
 // The sign-ups chart's geometry, and each day's bar: one series, so one colour, from a zero line.
 export const CHART = { width: 640, height: 200, left: 28, right: 8, top: 12, bottom: 28, gap: 2 };
@@ -179,11 +179,7 @@ export function start({ document, mount: root, client, words, routes }) {
     accounts: load,
     messages: () => showMessages({ document, mount, client, say, locale, refused }),
     feedback: () => showFeedback({ document, mount, client, say, locale, refused }),
-    pilots: () => {
-      const panel = make('div', { class: 'ocs__stack' });
-      mount.replaceChildren(panel);
-      return showPilots({ document, panel, client, say });
-    },
+    pilots: () => showPilots({ document, mount, client, say, locale, refused }),
     updates: () => showUpdates({ document, mount, client, say, locale, refused,
       isShown: () => mount.getAttribute('aria-labelledby') === 'odin-admin-tab-updates' }),
     resources: () => showResources({ document, mount, client, say, refused,
@@ -352,7 +348,7 @@ export function start({ document, mount: root, client, words, routes }) {
           make('h2', { id: 'odin-latest-signups' }, say.latest_signups), latest)),
       make('section', { class: 'ocs__stack', 'aria-labelledby': 'odin-account-list-title' },
         make('h2', { id: 'odin-account-list-title' }, say.table_caption),
-        make('div', { class: 'odin__account-tools' },
+        make('div', { class: 'odin__admin-tools' },
           make('div', { class: 'ocs__field' }, make('label', { class: 'ocs__label', for: 'odin-account-search' }, say.account_search), search),
           make('div', { class: 'ocs__field' }, make('label', { class: 'ocs__label', for: 'odin-account-filter' }, say.account_filter), filter)),
         count,

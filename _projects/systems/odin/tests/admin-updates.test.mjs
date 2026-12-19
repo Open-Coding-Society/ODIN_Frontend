@@ -152,6 +152,16 @@ test('a visitor who is not an Admin, and a list that fails, each get the page\'s
   assert.deepEqual(signedOut.refusals, [200, 401]);
 });
 
+test('the items are cards side by side, coming ones then past ones, with their numbers and no second date badge', async () => {
+  const page = await tab({ [LIST]: listed(ITEMS) });
+  // Event D (Jan 15) is coming and Event B (Dec 1) is past, as of the backend's today, Dec 10
+  assert.deepEqual(page.mount.byTag('h2').map((title) => title.textContent).slice(1), ['updates_coming_title', 'updates_past_title']);
+  assert.equal(page.mount.querySelectorAll('[class="ocs__card-grid"]').length, 2);
+  assert.equal(page.mount.querySelectorAll('[class="ocs__stats"]').length, 1);
+  assert.equal(page.mount.querySelectorAll('[class="ocs__badge"]').length, 0);
+  assert.deepEqual(page.mount.byTag('time').map((time) => time.getAttribute('datetime')), ['2027-01-15', '2026-12-01']);
+});
+
 test('every word the tab shows is in the interface file', () => {
   const words = read('data/ui.yml');
   const has = (section, key) => new RegExp(`^  ${key}: "`, 'm').test(words.split(new RegExp(`^${section}:$`, 'm'))[1].split(/^\S/m)[0]);

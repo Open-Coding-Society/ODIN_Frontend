@@ -338,94 +338,20 @@
   }
 }
 
-.odin .odin__pilots {
-  .odin__pilot-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    gap: .5rem;
-  }
-
-  .odin__pilot-list .odin__pilot-card {
-    gap: 0;
-    padding: 0;
-  }
-
-  .odin__pilot-summary {
-    padding: .7rem .9rem;
-    cursor: pointer;
-    overflow-wrap: anywhere;
-  }
-
-  .odin__pilot-detail {
-    border-top: 1px solid var(--odin-rule);
-    padding: .9rem;
-    overflow-wrap: anywhere;
-  }
-
-  .odin__pilot-card {
-    background: var(--odin-tint);
-    color: var(--odin-ink);
-    border: 1px solid var(--odin-rule);
-    border-radius: 1rem;
-    padding: clamp(1rem, 3vw, 1.5rem);
-    gap: 1rem;
-    overflow-wrap: anywhere;
-  }
-
-  .odin__pilot-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: .75rem;
-  }
-
-  .odin__pilot-badge {
-    color: var(--odin-ink);
-    background: color-mix(in srgb, var(--odin-signal) 14%, var(--odin-paper));
-    border-radius: 2rem;
-    padding: .2rem .75rem;
-  }
-
-  .odin__pilot-fields {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: 1rem;
-
-    label {
-      display: grid;
-      gap: .4rem;
-    }
-  }
-
+// The inputs on the admin page's cards and filter rows, on the card's own colour
+.odin .odin__admin-panel {
   .ocs__input {
-    background: var(--odin-paper);
-    color: var(--odin-ink);
-    border: 1px solid var(--odin-rule);
-    border-radius: .5rem;
-    box-shadow: none;
-    padding: .65rem .8rem;
     max-width: 100%;
     min-width: 0;
-
-    &:focus-visible {
-      outline: 2px solid var(--odin-signal);
-      outline-offset: 2px;
-    }
 
     &:disabled {
       opacity: .5;
     }
   }
 
-  .odin__pilot-card .ocs__btn {
-    width: auto;
-  }
-
-  [role="status"]:empty, [role="alert"]:empty {
-    display: none;
+  .odin__pilot-form {
+    padding-top: $odin-gap-tight;
+    border-top: $odin-rule-line;
   }
 }
 
@@ -551,13 +477,25 @@
     }
   }
 
-  // The chosen part, under the tabs
+  // The chosen part, under the tabs. Its headings are the size of the section's name, so a form's
+  // title or a list's heading does not tower over the cards.
   .odin__admin-panel {
     margin: 0;
+
+    h2 {
+      margin: 0;
+      font-size: $odin-text-subheading;
+    }
   }
 
-  // The search and the status filter above the account cards, side by side
-  .odin__account-tools {
+  // The kit's wide gap under a section heading is too much here; the stack's own gap is enough
+  .odin__main .odin__admin-panel section > h2 + * {
+    margin-top: 0;
+  }
+
+  // A search and a status filter above a tab's cards, side by side; the pilot cards' status and
+  // follow-up fields too
+  .odin__admin-tools {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
     gap: $odin-gap;
