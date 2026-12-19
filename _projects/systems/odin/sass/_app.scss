@@ -430,9 +430,9 @@
 }
 
 // The admin page (js/admin.js): its sections down the left side, each with its number, and the
-// chosen one on the right, with tabs for its parts. On a wide screen the right side is as tall as
-// the window and its list scrolls inside its own box, so the page is not one long scroll. On a
-// narrow screen the sections go across the top and the page grows as usual.
+// chosen one on the right, with tabs for its parts. The right side grows with what it shows, so
+// the page scrolls once, with no box that scrolls inside it. On a narrow screen the sections go
+// across the top.
 .odin {
   .odin__admin {
     display: grid;
@@ -511,16 +511,12 @@
     flex-direction: column;
     gap: $odin-gap;
     min-width: 0;
-    height: calc(100vh - 7rem);
-    min-height: 26rem;
     padding: $odin-gap $odin-space-block;
     border: $odin-rule-line;
     border-radius: $odin-radius;
     background: var(--odin-paper);
 
     @include odin-narrow {
-      height: auto;
-      min-height: 0;
       padding: $odin-gap;
     }
 
@@ -555,16 +551,72 @@
     }
   }
 
-  // The chosen part fills the rest of the box and scrolls inside it
+  // The chosen part, under the tabs
   .odin__admin-panel {
-    flex: 1 1 auto;
-    min-height: 0;
     margin: 0;
-    padding-right: $odin-gap-tight;
-    overflow-y: auto;
+  }
 
-    @include odin-narrow {
-      overflow-y: visible;
+  // The search and the status filter above the account cards, side by side
+  .odin__account-tools {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: $odin-gap;
+
+    .ocs__field {
+      margin: 0;
+    }
+  }
+
+  // One account's card: its initials beside its name, user ID and role, then its status, details
+  // and buttons, like a News item
+  .odin__account-card {
+    display: flex;
+    flex-direction: column;
+    gap: $odin-gap-tight;
+
+    h3 {
+      margin: 0;
+      font-size: $odin-text-body;
+      overflow-wrap: anywhere;
+    }
+
+    .ocs__links,
+    .ocs__facts {
+      margin: 0;
+    }
+
+    .ocs__facts dd {
+      overflow-wrap: anywhere;
+    }
+
+    > .ocs__links:last-child {
+      margin-top: auto;
+      padding-top: $odin-gap-tight;
+    }
+  }
+
+  .odin__account-card-head {
+    display: flex;
+    align-items: center;
+    gap: $odin-gap;
+
+    .ocs__avatar {
+      flex: none;
+      text-decoration: none;
+    }
+  }
+
+  .odin__account-card-uid {
+    margin: 0;
+    color: var(--odin-quiet);
+    font-size: $odin-text-caption;
+  }
+
+  // A line with nothing in it yet takes no room
+  .odin__admin-panel {
+    [role="status"]:empty,
+    [role="alert"]:empty {
+      display: none;
     }
   }
 
@@ -574,6 +626,11 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
     gap: $odin-gap;
     align-items: start;
+
+    // The account cards in a row are one height, so their buttons line up
+    &:has(> .odin__account-card) {
+      align-items: stretch;
+    }
 
     > .ocs__card,
     > form {
@@ -596,4 +653,12 @@
     margin-bottom: $odin-gap-tight;
     font-weight: 600;
   }
+}
+
+// The Teams card on the account page: the space the site puts under a section's heading, with the
+// form's own margin, left an empty band under the card's heading. The card's own stack spaces its
+// parts.
+.odin .odin__main .odin__teams > h2 + form,
+.odin .odin__teams form {
+  margin: 0;
 }
