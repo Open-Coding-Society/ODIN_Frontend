@@ -216,9 +216,9 @@ test('the header has one account button: log in, or the name of who is signed in
   const header = markup(layout).match(/<header\b[\s\S]*?<\/header>/)[0];
   const account = header.match(/<nav\b[^>]*ui\.account_menu[^>]*>([\s\S]*?)<\/nav>/)[1];
   assert.ok(!/data-odin-/.test(account), 'the account button waits for something from the backend');
-  // The pilot button, then log in or the account's name
-  assert.equal((account.match(/<a\b/g) || []).length, 3);
-  assert.match(account, /<ul class="odin__menu">\s*<li><a class="ocs__btn small accent fill" href="[^"]*\?topic=pilot">/);
+  // Log in or the account's name, and nothing else
+  assert.equal((account.match(/<a\b/g) || []).length, 2);
+  assert.doesNotMatch(account, /topic=pilot/);
   assert.doesNotMatch(account, /<details|<button/);
   assert.match(account, /<li data-account="signed-out"><a class="ocs__btn small accent" href="\{\{ site\.odin\.account\.login \| relative_url \}\}"/);
   assert.match(account, /<li data-account="signed-in" hidden><a class="ocs__btn small accent" href="\{\{ site\.odin\.routes\.account \| relative_url \}\}" data-account-name><\/a><\/li>/);
@@ -308,12 +308,10 @@ test('the tab\'s icon comes from the backend, and until then the browser is give
   assert.match(icon, /\bdata-odin-if="site\.icon"/);
 });
 
-test('the header leads to the demo, the contact form and a pilot request on every page', () => {
+test('the top menu is Home, Product, About and News, with no demo link and no pilot button', () => {
   const config = readFileSync(new URL('../../../_config.yml', kit), 'utf8');
-  const menu = config.match(/^ {2}menu: \[([^\]]*)\]/m)[1].split(',').map((name) => name.trim());
-  for (const name of ['eye_test', 'contact']) assert.ok(menu.includes(name), `${name} is not in the menu`);
-  // A filled button to the contact form with "Pilot or trial" picked, in the header, words from ui.yml
+  assert.match(config, /^ {2}menu: \[home, product, about, news\]$/m);
   const header = markup(layout).match(/<header\b[\s\S]*?<\/header>/)[0];
-  assert.match(header, /<a class="ocs__btn small accent fill" href="\{\{ site\.odin\.routes\.contact \| relative_url \}\}\?topic=pilot"[^>]*>\{\{ ui\.request_pilot \| escape \}\}<\/a>/);
-  assert.match(read('data/ui.yml'), /^request_pilot: "Request a pilot"$/m);
+  assert.doesNotMatch(header, /topic=pilot|request_pilot/);
+  assert.doesNotMatch(read('data/ui.yml'), /^request_pilot:/m);
 });

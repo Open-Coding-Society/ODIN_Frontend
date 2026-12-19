@@ -100,7 +100,7 @@ export async function start({ document, mount, client, say, locale }) {
     if (answer.status === 404 || answer.status === 401 || answer.status === 403) { mount.replaceChildren(); return; }
     const heading = make('h2', { id: 'odin-teams' }, say.teams_title);
     if (answer.status !== 200 || !answer.body || !Array.isArray(answer.body.joined)) {
-      mount.replaceChildren(make('section', { class: 'ocs__card ocs__stack', 'aria-labelledby': 'odin-teams' }, heading,
+      mount.replaceChildren(make('section', { class: 'ocs__card ocs__stack odin__teams', 'aria-labelledby': 'odin-teams' }, heading,
         make('p', {}, answer.status === 0 ? say.offline : say.team_failed)));
       return;
     }
@@ -110,7 +110,7 @@ export async function start({ document, mount, client, say, locale }) {
         fill(say.team_joined_line, { team: team.name, trainer: team.trainer ?? '' }), ' ',
         action(say.team_leave, () => client.remove(`${TEAM_PATH}/joined/${team.id}`), { 'data-leave-team': team.id }))))
       : null;
-    mount.replaceChildren(make('section', { class: 'ocs__card ocs__stack', 'aria-labelledby': 'odin-teams' },
+    mount.replaceChildren(make('section', { class: 'ocs__card ocs__stack odin__teams', 'aria-labelledby': 'odin-teams' },
       heading,
       trains ? trainerCard(trains) : makeTeamForm(),
       make('h3', {}, say.team_join_title),

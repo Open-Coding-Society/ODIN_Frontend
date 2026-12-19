@@ -338,101 +338,27 @@
   }
 }
 
-.odin .odin__pilots {
-  .odin__pilot-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    gap: .5rem;
-  }
-
-  .odin__pilot-list .odin__pilot-card {
-    gap: 0;
-    padding: 0;
-  }
-
-  .odin__pilot-summary {
-    padding: .7rem .9rem;
-    cursor: pointer;
-    overflow-wrap: anywhere;
-  }
-
-  .odin__pilot-detail {
-    border-top: 1px solid var(--odin-rule);
-    padding: .9rem;
-    overflow-wrap: anywhere;
-  }
-
-  .odin__pilot-card {
-    background: var(--odin-tint);
-    color: var(--odin-ink);
-    border: 1px solid var(--odin-rule);
-    border-radius: 1rem;
-    padding: clamp(1rem, 3vw, 1.5rem);
-    gap: 1rem;
-    overflow-wrap: anywhere;
-  }
-
-  .odin__pilot-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: .75rem;
-  }
-
-  .odin__pilot-badge {
-    color: var(--odin-ink);
-    background: color-mix(in srgb, var(--odin-signal) 14%, var(--odin-paper));
-    border-radius: 2rem;
-    padding: .2rem .75rem;
-  }
-
-  .odin__pilot-fields {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: 1rem;
-
-    label {
-      display: grid;
-      gap: .4rem;
-    }
-  }
-
+// The inputs on the admin page's cards and filter rows, on the card's own colour
+.odin .odin__admin-panel {
   .ocs__input {
-    background: var(--odin-paper);
-    color: var(--odin-ink);
-    border: 1px solid var(--odin-rule);
-    border-radius: .5rem;
-    box-shadow: none;
-    padding: .65rem .8rem;
     max-width: 100%;
     min-width: 0;
-
-    &:focus-visible {
-      outline: 2px solid var(--odin-signal);
-      outline-offset: 2px;
-    }
 
     &:disabled {
       opacity: .5;
     }
   }
 
-  .odin__pilot-card .ocs__btn {
-    width: auto;
-  }
-
-  [role="status"]:empty, [role="alert"]:empty {
-    display: none;
+  .odin__pilot-form {
+    padding-top: $odin-gap-tight;
+    border-top: $odin-rule-line;
   }
 }
 
 // The admin page (js/admin.js): its sections down the left side, each with its number, and the
-// chosen one on the right, with tabs for its parts. On a wide screen the right side is as tall as
-// the window and its list scrolls inside its own box, so the page is not one long scroll. On a
-// narrow screen the sections go across the top and the page grows as usual.
+// chosen one on the right, with tabs for its parts. The right side grows with what it shows, so
+// the page scrolls once, with no box that scrolls inside it. On a narrow screen the sections go
+// across the top.
 .odin {
   .odin__admin {
     display: grid;
@@ -511,16 +437,12 @@
     flex-direction: column;
     gap: $odin-gap;
     min-width: 0;
-    height: calc(100vh - 7rem);
-    min-height: 26rem;
     padding: $odin-gap $odin-space-block;
     border: $odin-rule-line;
     border-radius: $odin-radius;
     background: var(--odin-paper);
 
     @include odin-narrow {
-      height: auto;
-      min-height: 0;
       padding: $odin-gap;
     }
 
@@ -555,16 +477,84 @@
     }
   }
 
-  // The chosen part fills the rest of the box and scrolls inside it
+  // The chosen part, under the tabs. Its headings are the size of the section's name, so a form's
+  // title or a list's heading does not tower over the cards.
   .odin__admin-panel {
-    flex: 1 1 auto;
-    min-height: 0;
     margin: 0;
-    padding-right: $odin-gap-tight;
-    overflow-y: auto;
 
-    @include odin-narrow {
-      overflow-y: visible;
+    h2 {
+      margin: 0;
+      font-size: $odin-text-subheading;
+    }
+  }
+
+  // The kit's wide gap under a section heading is too much here; the stack's own gap is enough
+  .odin__main .odin__admin-panel section > h2 + * {
+    margin-top: 0;
+  }
+
+  // A search and a status filter above a tab's cards, side by side; the pilot cards' status and
+  // follow-up fields too
+  .odin__admin-tools {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: $odin-gap;
+
+    .ocs__field {
+      margin: 0;
+    }
+  }
+
+  // One account's card: its initials beside its name, user ID and role, then its status, details
+  // and buttons, like a News item
+  .odin__account-card {
+    display: flex;
+    flex-direction: column;
+    gap: $odin-gap-tight;
+
+    h3 {
+      margin: 0;
+      font-size: $odin-text-body;
+      overflow-wrap: anywhere;
+    }
+
+    .ocs__links,
+    .ocs__facts {
+      margin: 0;
+    }
+
+    .ocs__facts dd {
+      overflow-wrap: anywhere;
+    }
+
+    > .ocs__links:last-child {
+      margin-top: auto;
+      padding-top: $odin-gap-tight;
+    }
+  }
+
+  .odin__account-card-head {
+    display: flex;
+    align-items: center;
+    gap: $odin-gap;
+
+    .ocs__avatar {
+      flex: none;
+      text-decoration: none;
+    }
+  }
+
+  .odin__account-card-uid {
+    margin: 0;
+    color: var(--odin-quiet);
+    font-size: $odin-text-caption;
+  }
+
+  // A line with nothing in it yet takes no room
+  .odin__admin-panel {
+    [role="status"]:empty,
+    [role="alert"]:empty {
+      display: none;
     }
   }
 
@@ -574,6 +564,11 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
     gap: $odin-gap;
     align-items: start;
+
+    // The account cards in a row are one height, so their buttons line up
+    &:has(> .odin__account-card) {
+      align-items: stretch;
+    }
 
     > .ocs__card,
     > form {
@@ -596,4 +591,12 @@
     margin-bottom: $odin-gap-tight;
     font-weight: 600;
   }
+}
+
+// The Teams card on the account page: the space the site puts under a section's heading, with the
+// form's own margin, left an empty band under the card's heading. The card's own stack spaces its
+// parts.
+.odin .odin__main .odin__teams > h2 + form,
+.odin .odin__teams form {
+  margin: 0;
 }

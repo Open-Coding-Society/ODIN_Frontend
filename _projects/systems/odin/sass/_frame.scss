@@ -46,19 +46,6 @@
         justify-content: center;
       }
 
-      // The pilot button and the account button sit one above the other beside the logo, so the
-      // logo keeps its size
-      > nav:last-of-type .odin__menu {
-        flex-direction: column;
-        align-items: stretch;
-        gap: $odin-gap-tight;
-
-        .ocs__btn {
-          justify-content: center;
-          width: 100%;
-        }
-      }
-
       .odin__logo {
         max-width: 100%;
         height: auto;

@@ -68,8 +68,6 @@
     {%- comment -%} One button: the login link until the backend says who is signed in (js/account.js), then that account's name, which leads to the account page. {%- endcomment %}
     <nav aria-label="{{ ui.account_menu | escape }}">
       <ul class="odin__menu">
-        {%- comment -%} The way to a pilot, on every page: the contact form with "Pilot or trial" picked {%- endcomment %}
-        <li><a class="ocs__btn small accent fill" href="{{ site.odin.routes.contact | relative_url }}?topic=pilot">{{ ui.request_pilot | escape }}</a></li>
         <li data-account="signed-out"><a class="ocs__btn small accent" href="{{ site.odin.account.login | relative_url }}"{% if page.permalink == site.odin.account.login %} aria-current="page"{% endif %} data-account-login>{{ ui.login | escape }}</a></li>
         <li data-account="signed-in" hidden><a class="ocs__btn small accent" href="{{ site.odin.routes.account | relative_url }}" data-account-name></a></li>
       </ul>
@@ -136,9 +134,6 @@
       </nav>
       <nav aria-labelledby="odin-footer-more">
         <h2 id="odin-footer-more">{{ ui.footer_more | escape }}</h2>
-        <ul>
-          <li><a href="{{ site.odin.routes.contact | relative_url }}?topic=pilot">{{ ui.request_pilot | escape }}</a></li>
-        </ul>
         <ul data-odin-if="more" data-odin-each="more">
           <template>
             <li><a data-odin-route="item.name" data-odin-text="item.menu"></a></li>

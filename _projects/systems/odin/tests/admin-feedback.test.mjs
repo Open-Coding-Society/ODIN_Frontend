@@ -33,31 +33,26 @@ const SUMMARY = {
   },
 };
 
-test('the Feedback tab shows the votes and status of each page that has votes, the rule, and the notes', async () => {
+test('the Feedback tab shows the numbers, the rule and a card for each note, with no table of pages', async () => {
   const page = await tab(SUMMARY);
   assert.deepEqual(page.asked, [FEEDBACK_PATH]);
   const text = page.mount.textContent;
-  for (const word of ['feedback_votes', 'feedback_needs_work', 'under 50%', 'status_fine', 'status_needs_work',
-    'The steps were hard to follow.', 'vote_not_helpful']) {
+  for (const word of ['feedback_votes', 'feedback_needs_work', 'under 50%', 'The steps were hard to follow.', 'vote_not_helpful']) {
     assert.ok(text.includes(word), `${word} is missing`);
   }
-  // A page with no votes gets no row
-  assert.ok(!text.includes('status_no_votes') && !text.includes('about'), 'a page with no votes is listed');
-  const rows = page.mount.byTag('tr');
-  assert.equal(rows.length, 3, 'a heading row and a row for each page with votes');
-  // The notes sit side by side
+  // The page-by-page votes table is gone
+  assert.equal(page.mount.byTag('table').length, 0);
+  assert.equal(page.mount.byTag('tr').length, 0);
+  assert.ok(!text.includes('status_fine'), 'a page status is shown');
+  // The notes sit side by side, each a card with its pill
   assert.equal(page.mount.querySelectorAll('[class="ocs__card-grid"]').length, 1);
-  assert.ok(rows[2].textContent.includes('product') && rows[2].textContent.includes('status_needs_work'));
-  assert.equal(page.mount.querySelectorAll('[class="ocs__status-pill ocs__status-pill--warn"]').length, 2);
+  assert.equal(page.mount.querySelectorAll('[class="ocs__status-pill ocs__status-pill--warn"]').length, 1);
 });
 
-test('the Feedback tab says when there are no notes yet, or no votes at all', async () => {
+test('the Feedback tab says when there are no notes yet', async () => {
   const page = await tab({ status: 200, body: { ...SUMMARY.body, total: 0, notes: [] } });
   assert.ok(page.mount.textContent.includes('feedback_no_notes'));
-  const empty = await tab({ status: 200, body: { ...SUMMARY.body, total: 0, notes: [],
-    pages: SUMMARY.body.pages.map((line) => ({ ...line, yes: 0, total: 0, status: 'no votes yet' })) } });
-  assert.ok(empty.mount.textContent.includes('feedback_no_votes'));
-  assert.equal(empty.mount.byTag('tr').length, 0);
+  assert.equal(page.mount.byTag('table').length, 0);
 });
 
 test('a refused or failed read shows the page\'s message, or offers to try again', async () => {

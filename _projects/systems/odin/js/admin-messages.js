@@ -1,6 +1,7 @@
 // The admin page's messages: every message sent from the contact form, newest first, from
 // GET /api/odin/messages, which only an Admin may read. Each can be marked handled, or new again,
-// through PUT /api/odin/messages.
+// through PUT /api/odin/messages. It is laid out like the Feedback tab: the numbers, then a card
+// for each message with its status, its topic and the day it was sent.
 
 import { fill, h, messageBox, tiles, when } from './dom.js';
 
@@ -43,13 +44,15 @@ export async function showMessages({ document, mount, client, say, locale, refus
     });
     if (message.id === focusId) focusTarget = button;
     const titleId = `odin-message-${message.id}`;
-    return make('article', { class: 'ocs__card ocs__stack', 'aria-labelledby': titleId },
-      make('h3', { id: titleId }, message.name),
+    const topic = message.topic ? say.topic_names?.[message.topic] ?? message.topic : null;
+    return make('article', { class: 'ocs__card ocs__stack', 'aria-labelledby': titleId, 'data-message-card': message.id },
       make('p', { class: 'ocs__links' },
         make('span', { class: `ocs__status-pill ${isNew ? 'ocs__status-pill--warn' : 'ocs__status-pill--good'}` },
           isNew ? say.status_new : say.status_handled),
-        make('a', { href: `mailto:${message.email}` }, message.email),
+        topic && make('span', {}, topic),
         make('span', {}, fill(say.sent_at, { date: when(message.created_at, locale) }))),
+      make('h3', { id: titleId }, message.name),
+      make('p', {}, make('a', { href: `mailto:${message.email}` }, message.email)),
       make('p', {}, message.message),
       make('p', { class: 'ocs__links' }, button, problem));
   });
@@ -60,6 +63,7 @@ export async function showMessages({ document, mount, client, say, locale, refus
       { label: say.messages_new, value: fresh },
       { label: say.messages_handled, value: handled },
     ]),
+    make('h3', {}, say.messages_heading),
     messages.length
       ? make('section', { class: 'ocs__card-grid', 'aria-label': say.messages_list }, cards)
       : messageBox(document, say.no_messages),

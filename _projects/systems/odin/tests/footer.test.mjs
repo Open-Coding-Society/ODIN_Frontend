@@ -13,10 +13,10 @@ test('the footer has four columns of where to go next, with the notices kept und
   const config = readFileSync(new URL('../../../_config.yml', kit), 'utf8');
   assert.match(config, /^ {2}explore: \[product, eye_test, about, news\]$/m);
   assert.match(config, /^ {2}footer: \[contact, marketing, details\]$/m);
-  // The pages come from those lists, with the backend's words; Request a pilot opens the contact form
+  // The pages come from those lists, with the backend's words
   assert.match(footer, /<ul data-odin-each="explore">/);
   assert.match(footer, /<ul data-odin-if="more" data-odin-each="more">/);
-  assert.match(footer, /href="\{\{ site\.odin\.routes\.contact \| relative_url \}\}\?topic=pilot">\{\{ ui\.request_pilot \| escape \}\}/);
+  assert.doesNotMatch(footer, /request_pilot/);
   // The same phone, email and address the contact page shows, and the social links
   for (const part of ['data-odin-tel="site.phone"', 'data-odin-mail="site.email"', 'data-odin-text="site.address"', 'data-odin-href="site.instagram"', 'data-odin-href="site.linkedin"', 'data-odin-text="site.tagline"']) {
     assert.ok(footer.includes(part), `the footer has no ${part}`);
