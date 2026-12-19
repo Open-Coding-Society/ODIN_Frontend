@@ -41,10 +41,55 @@
     }
   }
 
+  // Home's steps drawn plainly: a large number in the accent under a thin rule, with no circle
+  // and no line joining them
+  .odin__steps--row.odin__steps--plain > li {
+    padding: $odin-gap 0 0;
+    border-top: $odin-rule-line;
+
+    &::before {
+      position: static;
+      display: block;
+      width: auto;
+      height: auto;
+      margin-bottom: $odin-gap-tight;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      color: var(--odin-signal);
+      font-size: $odin-text-subheading;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    &::after,
+    &:not(:last-child)::after {
+      content: none;
+    }
+  }
+
+  // The line above Home's headline: plain words, quiet, with no pill around them
+  .odin__hero-kicker {
+    margin: 0;
+    color: var(--odin-quiet);
+    font-size: $odin-text-caption;
+    font-weight: 600;
+  }
+
   // The same steps side by side, for short ones
   .odin__steps--row {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
     max-width: none;
+  }
+
+  // The marketing plan's five steps from first look to pilot, all on one row on a wide screen and
+  // one under another on a phone
+  .odin__steps--row.odin__funnel {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+
+    @include odin-narrow {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   // A heading only a screen reader reads, for a part that shows what it is without one
@@ -55,5 +100,54 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  // The details page: a row of links to its groups, then each group with its name on the left and
+  // its parts on the right, a rule between groups. One column on a phone.
+  .odin__contents {
+    margin-top: $odin-space-block;
+
+    h2 {
+      margin: 0 0 $odin-gap-tight;
+      font-size: $odin-text-caption;
+      font-weight: 600;
+    }
+
+    .ocs__links {
+      @include odin-plain-list;
+
+      display: flex;
+      flex-wrap: wrap;
+      gap: $odin-gap-tight;
+    }
+  }
+
+  .odin__group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: $odin-gap $odin-space-block;
+    margin-top: $odin-space-block;
+    padding-top: $odin-space-block;
+    border-top: $odin-rule-line;
+    // The header stays at the top, so a link to a group lands under it
+    scroll-margin-top: 5rem;
+
+    @include odin-narrow {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    > h2 {
+      margin: 0;
+      font-size: $odin-text-subheading;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: $odin-text-body;
+    }
+
+    .ocs__facts {
+      margin: 0;
+    }
   }
 }

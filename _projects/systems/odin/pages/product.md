@@ -92,7 +92,7 @@ permalink: /product/
         <article class="ocs__card odin__audience-card">
           <h3 data-odin-text="item.title"></h3>
           <p data-odin-text="item.text"></p>
-          <p class="ocs__links" data-odin-if="sections.buyers.action"><a class="ocs__btn medium accent fill" href="{{ site.odin.routes.contact | relative_url }}?trial=1" data-odin-if="sections.buyers.action" data-odin-text="sections.buyers.action"></a></p>
+          <p class="ocs__links" data-odin-if="sections.buyers.action"><a class="ocs__btn medium accent fill" href="{{ site.odin.routes.contact | relative_url }}?topic=pilot" data-odin-if="sections.buyers.action" data-odin-text="sections.buyers.action"></a></p>
         </article>
       </li>
     </template>

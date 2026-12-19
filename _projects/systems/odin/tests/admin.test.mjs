@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { accountFacts, start } from '../js/admin.js';
+import { accountFacts, matchAccounts, start } from '../js/admin.js';
 import { fakeDocument, focus, h } from './fake-dom.mjs';
 
 // Each word is its own name, so a test can look for it
@@ -30,12 +30,22 @@ async function page(status, accounts) {
   return { mount, button };
 }
 
-test('an account lists what the backend sends about it, and says so when a detail is missing', () => {
-  const facts = Object.fromEntries(accountFacts({ ...INDY, school: '' }, say));
+test('an account lists what the backend sends about it, and leaves out a detail it does not have', () => {
+  const facts = Object.fromEntries(accountFacts({ ...INDY, email: '?', school: 'Unknown' }, say));
   assert.equal(facts.col_uid, 'indy');
-  assert.equal(facts.col_email, 'not_given');
-  assert.equal(facts.col_school, 'not_given');
-  assert.equal(facts.col_signed_up, 'before_tracking');
+  for (const name of ['col_email', 'col_school', 'col_signed_up']) assert.ok(!(name in facts), `${name} is shown`);
+  assert.doesNotMatch(JSON.stringify(facts), /not_given|before_tracking|Unknown|"\?"/);
+});
+
+test('the accounts are cards, with no "?", "Unknown" or empty details, and a search and a status filter', async () => {
+  const { mount } = await page(200, [HOP, { ...INDY, email: '?', school: 'Unknown', active: false }]);
+  const cards = mount.querySelectorAll('[data-account]');
+  assert.equal(cards.length, 2);
+  assert.doesNotMatch(mount.textContent, /Unknown|before_tracking|not_given/);
+  assert.equal(mount.querySelectorAll('[class="ocs__table"]').length, 0);
+  assert.deepEqual(matchAccounts([HOP, { ...INDY, active: false }], '', 'waiting').map((a) => a.uid), ['indy']);
+  assert.deepEqual(matchAccounts([HOP, INDY], 'HOP', 'all').map((a) => a.uid), ['hop']);
+  assert.deepEqual(matchAccounts([HOP, { ...INDY, email: '?' }], '?', 'all').map((a) => a.uid), []);
 });
 
 test('pressing an account opens its details and scores, and the way back lists every account again', async () => {

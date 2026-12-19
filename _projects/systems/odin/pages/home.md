@@ -11,7 +11,7 @@ odin_borrow: [product, contact]
   <div class="ocs__split odin__hero-inner">
     <div class="ocs__stack">
       <h1 class="odin__visually-hidden" data-odin-text="sections.welcome.title"></h1>
-      <p class="ocs__badge" data-odin-if="sections.welcome.kicker" data-odin-text="sections.welcome.kicker"></p>
+      <p class="odin__hero-kicker" data-odin-if="sections.welcome.kicker" data-odin-text="sections.welcome.kicker"></p>
       <div class="ocs__stack odin__hero-mission" data-odin-paragraphs="from.product.goal.text"></div>
       <p class="ocs__links odin__hero-links">
         <a class="ocs__btn large accent fill" data-odin-route="pages.product.name" data-odin-text="sections.explore.title"></a>
@@ -54,7 +54,7 @@ odin_borrow: [product, contact]
 </section>
 <section class="odin__section odin__band-section" id="odin-steps" aria-labelledby="odin-steps-title">
   <h2 id="odin-steps-title" data-odin-text="from.product.steps.title"></h2>
-  <ol class="odin__steps odin__steps--row" data-odin-each="from.product.steps.items">
+  <ol class="odin__steps odin__steps--row odin__steps--plain" data-odin-each="from.product.steps.items">
     <template>
       <li>
         <h3 data-odin-text="item.title"></h3>

@@ -116,10 +116,49 @@ export function dateBadge(document, iso, locale) {
     h(document, 'span', {}, String(date.getDate())));
 }
 
+export const RSVPS_PATH = '/api/odin/rsvps';
+
+// "20270115" from "2027-01-15", the way a calendar file writes a whole day
+const icsDay = (iso) => iso.replaceAll('-', '');
+
+// The day after, for a whole-day event's end, which a calendar file counts as not included
+export function nextDay(iso) {
+  const [year, month, day] = iso.split('-').map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + 1));
+  return next.toISOString().slice(0, 10);
+}
+
+// Text a calendar file can hold: backslashes, commas, semicolons and new lines escaped
+const icsText = (text) => String(text ?? '').replace(/\\/g, '\\\\').replace(/[,;]/g, (mark) => `\\${mark}`).replace(/\r?\n/g, '\\n');
+
+// A calendar file for one event, as a whole-day event on its day. Google Calendar and Apple Calendar
+// both open it. Made in the browser, so it needs nothing more from the backend.
+export function calendarFile(item, now = new Date()) {
+  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ODIN Diagnostics concept site//News and events//EN', 'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:odin-event-${item.id}@odin.opencodingsociety.com`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${icsDay(item.day)}`,
+    `DTEND;VALUE=DATE:${icsDay(nextDay(item.day))}`,
+    `SUMMARY:${icsText(item.title)}`,
+    item.summary && `DESCRIPTION:${icsText(item.summary)}`,
+    typeof item.link === 'string' && item.link.startsWith('https://') && `URL:${item.link}`,
+    'END:VEVENT', 'END:VCALENDAR',
+  ].filter(Boolean);
+  return `${lines.join('\r\n')}\r\n`;
+}
+
+// True for an event on today or later: the only items that get the calendar and going buttons
+export function upcomingEvent(item, today) {
+  return item.kind === 'event' && typeof item.day === 'string' && item.day >= today;
+}
+
 // One item as a card: its date badge, its kind with its picture, its date, its title, and its summary and link when it has them.
 // A link is shown only when it is an https address, as the backend already requires. `idPrefix`
 // keeps the title's id apart when the same item is on the page twice.
-export function card(document, item, say, locale, idPrefix = 'odin-update') {
+export function card(document, item, say, locale, idPrefix = 'odin-update', actions = null) {
   const make = (tag, attributes, ...children) => h(document, tag, attributes, ...children);
   const titleId = `${idPrefix}-${item.id}`;
   const link = typeof item.link === 'string' && item.link.startsWith('https://') ? item.link : null;
@@ -132,7 +171,8 @@ export function card(document, item, say, locale, idPrefix = 'odin-update') {
     make('h3', { id: titleId }, item.title),
     item.summary && make('p', {}, item.summary),
     link && make('p', { class: 'ocs__links' },
-      make('a', { class: 'ocs__btn small accent', href: link, target: '_blank', rel: 'noopener noreferrer' }, say.open_link))));
+      make('a', { class: 'ocs__btn small accent', href: link, target: '_blank', rel: 'noopener noreferrer' }, say.open_link)),
+    actions));
 }
 
 export function start({ document, mount: root, client, words }) {
@@ -257,12 +297,83 @@ export function start({ document, mount: root, client, words }) {
     // differ from the same items' in the list below.
     const pickedItems = picked ? days[picked] ?? [] : [];
     dayLine.textContent = pickedItems.length === 0 ? say.pick_day : count(picked);
-    dayCards.replaceChildren(...pickedItems.map((item) => card(document, item, say, locale, 'odin-day-update')));
+    dayCards.replaceChildren(...pickedItems.map((item) => eventCard(item, 'odin-day-update')));
     if (focusDay) dayRows.querySelectorAll(`[data-day="${focusDay}"]`)[0]?.focus();
   }
 
   // Only the newest pick is shown, so a slow answer to an earlier pick cannot replace it
   let asked = 0;
+
+  // Who is going to each upcoming event, loaded once: counts for everyone, and the events the
+  // visitor is going to when they are signed in. A backend without RSVPs answers 404, and then
+  // only Add to calendar is shown.
+  const rsvp = { loaded: null, counts: {}, going: new Set(), signedIn: false, parts: new Map() };
+  async function loadRsvps() {
+    if (rsvp.loaded) return rsvp.loaded;
+    rsvp.loaded = (async () => {
+      const counts = await client.get(RSVPS_PATH);
+      if (counts.status !== 200 || typeof counts.body?.counts !== 'object' || counts.body.counts === null) return false;
+      rsvp.counts = counts.body.counts;
+      const mine = await client.get(`${RSVPS_PATH}/mine`);
+      rsvp.signedIn = mine.status === 200 && Array.isArray(mine.body?.going);
+      if (rsvp.signedIn) rsvp.going = new Set(mine.body.going);
+      return true;
+    })();
+    return rsvp.loaded;
+  }
+
+  // Every card of an event shows the same count and button, so a change shows on both
+  function showRsvp(id) {
+    const count = rsvp.counts[String(id)] ?? 0;
+    const going = rsvp.going.has(id);
+    for (const { line, button } of rsvp.parts.get(id) ?? []) {
+      line.textContent = fill(count === 1 ? say.going_one : say.going_many, { n: count });
+      if (button) {
+        button.setAttribute('aria-pressed', String(going));
+        button.textContent = going ? say.going_yes : say.going;
+      }
+    }
+  }
+
+  async function toggleGoing(id, button) {
+    if (button.disabled) return;
+    button.disabled = true;
+    const going = rsvp.going.has(id);
+    const answer = going ? await client.remove(`${RSVPS_PATH}/${id}`) : await client.put(`${RSVPS_PATH}/${id}`);
+    button.disabled = false;
+    if (answer.status !== 200 || typeof answer.body?.count !== 'number') {
+      for (const part of rsvp.parts.get(id) ?? []) part.problem.textContent = answer.status === 0 ? say.offline : say.going_failed;
+      return;
+    }
+    rsvp.counts[String(id)] = answer.body.count;
+    if (answer.body.going) rsvp.going.add(id); else rsvp.going.delete(id);
+    for (const part of rsvp.parts.get(id) ?? []) part.problem.textContent = '';
+    showRsvp(id);
+  }
+
+  // Under an upcoming event: Add to calendar for everyone, and with RSVPs the count and, for a
+  // signed-in visitor, the I'm going button
+  function eventActions(item, withRsvps) {
+    if (!upcomingEvent(item, loaded.today)) return null;
+    const file = make('a', { class: 'ocs__btn small', download: `odin-event-${item.id}.ics`,
+      href: `data:text/calendar;charset=utf-8,${encodeURIComponent(calendarFile(item))}` }, say.add_calendar);
+    if (!withRsvps) return make('p', { class: 'ocs__links' }, file);
+    const line = make('span', { class: 'ocs__text' });
+    const problem = make('span', { role: 'alert' });
+    let button = null;
+    if (rsvp.signedIn) {
+      button = make('button', { class: 'ocs__btn small accent', type: 'button', 'data-going': item.id });
+      button.addEventListener('click', () => toggleGoing(item.id, button));
+    }
+    const parts = rsvp.parts.get(item.id) ?? [];
+    parts.push({ line, button, problem });
+    rsvp.parts.set(item.id, parts);
+    const actions = make('p', { class: 'ocs__links' }, button, file, line, problem);
+    showRsvp(item.id);
+    return actions;
+  }
+  let withRsvps = false;
+  const eventCard = (item, idPrefix) => card(document, item, say, locale, idPrefix, eventActions(item, withRsvps));
 
   // The VR headlines, loaded once and kept, so moving between tabs does not ask again
   let vrAnswer = null;
@@ -320,6 +431,9 @@ export function start({ document, mount: root, client, words }) {
     }
     const { updates, today } = answer.body;
     loaded = { updates, today };
+    rsvp.parts.clear();
+    withRsvps = updates.some((item) => upcomingEvent(item, today)) ? await loadRsvps() : withRsvps;
+    if (mine !== asked) return;
     if (shown === null) shown = monthOf(today);
     picked = null;
     calendar.replaceChildren(frame);
@@ -330,7 +444,7 @@ export function start({ document, mount: root, client, words }) {
     } else {
       const { coming, earlier } = split(updates, today);
       const group = (id, title, items) => items.length > 0 && make('section', { class: 'ocs__stack', 'aria-labelledby': id },
-        make('h2', { id }, title), linkCards(items.map((item) => card(document, item, say, locale))));
+        make('h2', { id }, title), linkCards(items.map((item) => eventCard(item, 'odin-update'))));
       for (const part of [group('odin-news-coming', say.coming, coming), group('odin-news-earlier', say.earlier, earlier)]) {
         if (part) list.append(part);
       }

@@ -2,7 +2,8 @@
 // GET /api/odin/messages/triage, which only an Admin may read. A search box and Topic and Status
 // filters narrow the list; spam stays hidden unless asked for. Each message can be marked handled,
 // new again or spam, filed under another topic and given a private note, all through
-// PUT /api/odin/messages, and answered by email.
+// PUT /api/odin/messages, and answered by email. It is laid out like the Feedback tab: the numbers,
+// then a card for each message with its status, its topic and the day it was sent.
 
 import { fill, h, messageBox, tiles, when } from './dom.js';
 
@@ -10,7 +11,7 @@ export const MESSAGES_PATH = '/api/odin/messages';
 export const TRIAGE_PATH = '/api/odin/messages/triage';
 
 // The backend's topics and statuses (model/odin_message.py), in the order the dropdowns list them
-export const TOPICS = ['pilot', 'school', 'press', 'general'];
+export const TOPICS = ['pilot', 'visit', 'press', 'other'];
 export const STATUSES = ['new', 'handled', 'spam'];
 export const DEFAULT_FILTERS = { search: '', topic: 'all', status: 'all' };
 
@@ -56,6 +57,7 @@ export async function showMessages({ document, mount, client, say, locale, refus
   const refresh = make('button', { class: 'ocs__btn small accent', type: 'button' }, say.refresh);
   refresh.addEventListener('click', () => reload(null));
   const focusable = {};
+  const topicName = (value) => say.topic_names?.[value] ?? value;
 
   // The search and filters. A dropdown asks again as soon as it changes; the search waits for
   // Enter or the Search button, so the list does not jump while the Admin types.
@@ -63,7 +65,7 @@ export async function showMessages({ document, mount, client, say, locale, refus
   const search = make('input', { class: 'ocs__input', type: 'search', id: 'odin-messages-search', name: 'search',
     maxlength: 100, value: filters.search });
   const topic = make('select', { class: 'ocs__input', id: 'odin-messages-topic', name: 'topic' },
-    option('all', say.filter_all, filters.topic), TOPICS.map((value) => option(value, say[`topic_${value}`], filters.topic)));
+    option('all', say.filter_all, filters.topic), TOPICS.map((value) => option(value, topicName(value), filters.topic)));
   const status = make('select', { class: 'ocs__input', id: 'odin-messages-status', name: 'status' },
     option('all', say.filter_all, filters.status), STATUSES.map((value) => option(value, say[`status_${value}`], filters.status)));
   // What the Admin chose. A control that has no value yet keeps the filter it was built with.
@@ -110,7 +112,7 @@ export async function showMessages({ document, mount, client, say, locale, refus
     const topicId = `odin-message-${message.id}-topic`;
     const topicChoice = make('select', { class: 'ocs__input', id: topicId },
       message.topic ? null : option('', say.topic_unsorted, ''),
-      TOPICS.map((value) => option(value, say[`topic_${value}`], message.topic)));
+      TOPICS.map((value) => option(value, topicName(value), message.topic)));
     const saveTopic = make('button', { class: 'ocs__btn small', type: 'button', 'data-save-topic': message.id }, say.save_topic);
     saveTopic.addEventListener('click', () => {
       if (TOPICS.includes(topicChoice.value)) return send(saveTopic, { topic: topicChoice.value }, `topic-${message.id}`);
@@ -125,15 +127,15 @@ export async function showMessages({ document, mount, client, say, locale, refus
     Object.assign(focusable, { [`mark-${message.id}`]: mark, [`spam-${message.id}`]: spam,
       [`topic-${message.id}`]: topicChoice, [`note-${message.id}`]: note });
     const titleId = `odin-message-${message.id}`;
-    return make('article', { class: 'ocs__card ocs__stack', 'aria-labelledby': titleId },
-      make('h3', { id: titleId }, message.name),
+    return make('article', { class: 'ocs__card ocs__stack', 'aria-labelledby': titleId, 'data-message-card': message.id },
       make('p', { class: 'ocs__links' },
         make('span', { class: `ocs__status-pill ${PILLS[message.status] ?? PILLS.new}` }, say[`status_${message.status}`] ?? say.status_new),
         make('span', { class: 'ocs__badge', 'data-topic': message.topic ?? '' },
-          message.topic ? say[`topic_${message.topic}`] : say.topic_unsorted),
-        make('a', { href: `mailto:${message.email}` }, message.email),
+          message.topic ? topicName(message.topic) : say.topic_unsorted),
         make('span', {}, fill(say.sent_at, { date: when(message.created_at, locale) })),
         message.handled_by && message.status === 'handled' ? make('span', {}, fill(say.handled_by, { name: message.handled_by })) : null),
+      make('h3', { id: titleId }, message.name),
+      make('p', {}, make('a', { href: `mailto:${message.email}` }, message.email)),
       make('p', {}, message.message),
       make('div', { class: 'ocs__grid--col2' },
         make('div', { class: 'ocs__field' },
@@ -159,8 +161,9 @@ export async function showMessages({ document, mount, client, say, locale, refus
     tiles(document, [
       { label: say.messages_new, value: fresh },
       { label: say.messages_handled, value: handled },
-      ...TOPICS.map((value) => ({ label: say[`topic_${value}`], value: counts[value] ?? 0 })),
+      ...TOPICS.map((value) => ({ label: topicName(value), value: counts[value] ?? 0 })),
     ]),
+    make('h3', {}, say.messages_heading),
     form,
     messages.length
       ? make('section', { class: 'ocs__card-grid', 'aria-label': say.messages_list }, cards)

@@ -1,19 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { asksForTrial, CONTACT_PATH, FIELDS, formValues, refusal, start, TOPICS } from '../js/contact.js';
+import { askedTopic, asksForTrial, CONTACT_PATH, FIELDS, olderBackend, PILOTS_PATH, refusal, start, TOPICS, formValues } from '../js/contact.js';
 import { fakeDocument, focus, h } from './fake-dom.mjs';
 
 // Each word is its own name, so a test can look for it
 const KEYS = ['form_title', 'label_name', 'label_email', 'label_message', 'send', 'sending', 'sent', 'send_another',
-  'check_fields', 'too_many', 'failed', 'offline', 'label_topic', 'topic_none', 'topic_pilot', 'topic_school', 'topic_press',
-  'topic_general'];
+  'check_fields', 'too_many', 'failed', 'offline', 'topic_legend', 'topic_pilot', 'topic_visit', 'topic_press', 'topic_other',
+  'organization', 'label_kind', 'label_athletes', 'label_season', 'kind_choose', 'kind_school', 'send_pilot', 'pilot_received', 'trial_help'];
 const say = Object.fromEntries(KEYS.map((key) => [key, key]));
 const TYPED = { name: '  Ada Lovelace ', email: 'ada@example.com', message: 'How do I get a demo?' };
 
 // The contact form on a page, with a client that answers each POST with the next answer given.
 // `seen` collects what each POST sent, and `during` what the form showed while it waited.
 function contactPage(...answers) {
+  return contactPageAt('', ...answers);
+}
+
+function contactPageAt(search, ...answers) {
   const mount = h('div');
   const seen = [];
   const during = [];
@@ -24,12 +28,13 @@ function contactPage(...answers) {
       return answers.shift();
     },
   };
-  start({ document: fakeDocument(mount), mount, client, words: { common: {}, page: say } });
+  start({ document: { ...fakeDocument(mount), location: { search } }, mount, client, words: { common: {}, page: say } });
   const form = () => mount.byTag('form')[0];
   const send = () => mount.querySelectorAll('[type="submit"]')[0];
   const control = (key) => mount.querySelectorAll(`[name="${key}"]`)[0];
   const type = (values) => { for (const [key, value] of Object.entries(values)) control(key).value = value; };
-  return { mount, seen, during, form, send, control, type };
+  const chip = (topic) => mount.querySelectorAll(`[data-topic="${topic}"]`)[0];
+  return { mount, seen, during, form, send, control, type, chip };
 }
 
 test('the form has a labelled, required field for each part of a message, held to the backend\'s limits', () => {
@@ -134,30 +139,72 @@ test('a link with ?trial opens the form asking for a trial', () => {
   assert.equal(asksForTrial(undefined), false);
 });
 
-test('a visitor may say what the message is about, and leaving it blank sends no topic', async () => {
-  const page = contactPage({ status: 201, body: { id: 1 } }, { status: 201, body: { id: 2 } });
-  const topic = page.control('topic');
-  assert.equal(topic.tagName, 'SELECT');
-  assert.equal(topic.getAttribute('required'), null);
-  assert.equal(page.mount.querySelectorAll(`[for="${topic.getAttribute('id')}"]`)[0].textContent, 'label_topic');
-  assert.deepEqual(topic.byTag('option').map((option) => option.getAttribute('value')), ['', ...TOPICS]);
-  page.type({ ...TYPED, topic: 'press' });
-  await page.form().submit();
-  assert.equal(page.seen[0].body.topic, 'press');
-  await page.mount.querySelectorAll('[type="button"]')[0].press();
-  page.type({ ...TYPED, topic: '' });
-  await page.form().submit();
-  assert.equal(Object.hasOwn(page.seen[1].body, 'topic'), false);
+test('a chip for each topic, none pressed at first, and a pilot asks for its own details', async () => {
+  const page = contactPage();
+  assert.deepEqual(TOPICS.map((topic) => page.chip(topic).textContent), ['topic_pilot', 'topic_visit', 'topic_press', 'topic_other']);
+  for (const topic of TOPICS) assert.equal(page.chip(topic).getAttribute('aria-pressed'), 'false');
+  const organization = page.control('organization');
+  assert.equal(organization.getAttribute('required'), null);
+  await page.chip('pilot').press();
+  assert.equal(page.chip('pilot').getAttribute('aria-pressed'), 'true');
+  assert.equal(page.chip('pilot').getAttribute('class'), 'ocs__btn small accent fill');
+  assert.equal(page.chip('visit').getAttribute('class'), 'ocs__btn small');
+  assert.equal(organization.getAttribute('required'), '');
+  assert.equal(page.send().textContent, 'send_pilot');
+  // Pressing it again takes the topic away
+  await page.chip('pilot').press();
+  assert.equal(page.chip('pilot').getAttribute('aria-pressed'), 'false');
+  assert.equal(organization.getAttribute('required'), null);
+  assert.equal(page.send().textContent, 'send');
 });
 
-test('a trial request never carries a topic, since the pilot form keeps none', async () => {
-  const page = contactPage({ status: 201, body: { id: 1 } });
-  page.type({ ...TYPED, topic: 'press' });
-  const pilot = page.mount.querySelectorAll('[id="odin-pilot-request"]')[0];
-  pilot.checked = true;
-  await pilot.change();
-  page.mount.byTag('input').find((input) => input.getAttribute('autocomplete') === 'organization').value = 'Clinic';
+test('a pilot sends its topic and details to the contact form, and thanks the visitor for a pilot request', async () => {
+  const page = contactPage({ status: 201, body: { id: 3 } });
+  await page.chip('pilot').press();
+  page.type({ ...TYPED, organization: ' Del Norte High ', kind: 'school', athletes: '120', season: ' August ' });
   await page.form().submit();
-  assert.equal(page.seen[0].path, '/api/odin/pilots');
-  assert.equal(Object.hasOwn(page.seen[0].body, 'topic'), false);
+  assert.equal(page.seen.length, 1);
+  assert.equal(page.seen[0].path, CONTACT_PATH);
+  assert.deepEqual(page.seen[0].body, { name: 'Ada Lovelace', email: 'ada@example.com', message: 'How do I get a demo?',
+    topic: 'pilot', organization: 'Del Norte High', kind: 'school', athletes: 120, season: 'August' });
+  assert.match(page.mount.textContent, /pilot_received/);
+});
+
+test('another topic sends only the topic with the message', async () => {
+  const page = contactPage({ status: 201, body: { id: 4 } });
+  await page.chip('press').press();
+  page.type(TYPED);
+  await page.form().submit();
+  assert.deepEqual(page.seen[0].body, { name: 'Ada Lovelace', email: 'ada@example.com', message: 'How do I get a demo?', topic: 'press' });
+});
+
+test('an older backend that does not know topics still gets the message, and a pilot still reaches its pilot requests', async () => {
+  const old = { status: 400, body: { errors: { organization: 'is not part of a message' } } };
+  const pilot = contactPage(old, { status: 201, body: { id: 5 } });
+  await pilot.chip('pilot').press();
+  pilot.type({ ...TYPED, organization: 'A club', athletes: '40' });
+  await pilot.form().submit();
+  assert.equal(pilot.seen[1].path, PILOTS_PATH);
+  assert.deepEqual(pilot.seen[1].body, { name: 'Ada Lovelace', email: 'ada@example.com', organization: 'A club',
+    message: 'How do I get a demo?\n\nlabel_athletes: 40' });
+  assert.match(pilot.mount.textContent, /pilot_received/);
+
+  const visit = contactPage({ status: 400, body: { errors: { topic: 'is not part of a message' } } }, { status: 201, body: { id: 6 } });
+  await visit.chip('visit').press();
+  visit.type(TYPED);
+  await visit.form().submit();
+  assert.equal(visit.seen[1].path, CONTACT_PATH);
+  assert.equal(Object.hasOwn(visit.seen[1].body, 'topic'), false);
+  assert.equal(olderBackend({ status: 400, body: { errors: { email: 'must be an email address' } } }), false);
+});
+
+test('a link can ask for a topic: ?topic=pilot from the header, and ?trial from older links', () => {
+  assert.equal(askedTopic('?topic=pilot'), 'pilot');
+  assert.equal(askedTopic('?topic=press'), 'press');
+  assert.equal(askedTopic('?topic=sales'), null);
+  assert.equal(askedTopic('?trial=1'), 'pilot');
+  assert.equal(askedTopic(''), null);
+  const page = contactPageAt('?topic=pilot');
+  assert.equal(page.chip('pilot').getAttribute('aria-pressed'), 'true');
+  assert.equal(page.send().textContent, 'send_pilot');
 });

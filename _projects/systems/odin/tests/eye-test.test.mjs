@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
@@ -70,4 +71,11 @@ test('the sign-ups chart gives each day a bar from the zero line, the busiest da
 
 test('fill puts values in their places and leaves an unknown one as written', () => {
   assert.equal(fill('Task {n} of 3, {x}', { n: 2 }), 'Task 2 of 3, {x}');
+});
+
+test('the start box says this is not a medical test and what to do after a knock to the head', () => {
+  const code = readFileSync(new URL('../js/eye-test.js', import.meta.url), 'utf8');
+  assert.match(code, /ask\(\{ title: say\.intro_title, text: say\.intro_text, note: say\.intro_safety, button: say\.start \}\)/);
+  const ui = readFileSync(new URL('../data/ui.yml', import.meta.url), 'utf8');
+  assert.match(ui, /^ {2}intro_safety: "This is not a medical test\. If you have hit your head and feel unwell, stop and see a doctor\."$/m);
 });

@@ -10,15 +10,16 @@
 // The Admin signs in with the template's own login.
 // Written with the help of an AI tool.
 
-import { day, fill, h, messageBox, s, table, tiles, when } from './dom.js';
+import { day, fill, h, messageBox, s, tiles, when } from './dom.js';
 import { scoreChart, summary } from './records.js';
+import { initials } from './my-account.js';
 import { MESSAGES_PATH, showMessages } from './admin-messages.js';
 import { FEEDBACK_PATH, showFeedback } from './admin-feedback.js';
-import { showPilots } from './pilots.js';
+import { PILOTS_PATH, showPilots } from './pilots.js';
 import { showUpdates } from './admin-updates.js';
 import { showResources } from './admin-resources.js';
 
-export const PILOTS_PATH = '/api/odin/pilots';
+export { PILOTS_PATH };
 
 // The sign-ups chart's geometry, and each day's bar: one series, so one colour, from a zero line.
 export const CHART = { width: 640, height: 200, left: 28, right: 8, top: 12, bottom: 28, gap: 2 };
@@ -62,18 +63,36 @@ function signupChart(document, days, say, locale) {
       marks));
 }
 
-// Everything the backend sends about an account, as [name, value] pairs. It never sends a password.
+// A detail the account really has: not empty, and not the "?" or "Unknown" the template stores
+// when nothing was given.
+export function given(value) {
+  if (value === null || value === undefined) return false;
+  const text = String(value).trim();
+  return text !== '' && text !== '?' && text.toLowerCase() !== 'unknown';
+}
+
+// Everything the backend sends about an account, as [name, value] pairs. A detail the account does
+// not have is left out, so the page shows no "?", "Unknown" or empty rows. It never sends a password.
 export function accountFacts(account, say, locale) {
-  const given = (value) => (value === null || value === undefined || value === '' || value === '?' ? say.not_given : value);
   return [
     [say.col_uid, account.uid],
-    [say.col_email, given(account.email)],
-    [say.col_role, given(account.role)],
-    [say.col_school, given(account.school)],
+    given(account.email) && [say.col_email, account.email],
+    given(account.role) && [say.col_role, account.role],
+    given(account.school) && [say.col_school, account.school],
     [say.col_status, account.active ? say.status_active : say.status_waiting],
-    [say.last_verified, account.last_verified ? when(account.last_verified, locale) : say.not_given],
-    [say.col_signed_up, account.signed_up_at ? when(account.signed_up_at, locale) : say.before_tracking],
-  ];
+    account.last_verified && [say.last_verified, when(account.last_verified, locale)],
+    account.signed_up_at && [say.col_signed_up, when(account.signed_up_at, locale)],
+  ].filter(Boolean);
+}
+
+// The accounts that match the search (name, user ID or email) and the status filter: all, the
+// ones waiting for verification, or the active ones.
+export const ACCOUNT_FILTERS = ['all', 'waiting', 'active'];
+export function matchAccounts(accounts, query = '', status = 'all') {
+  const words = query.trim().toLowerCase();
+  return accounts.filter((account) =>
+    (status === 'all' || (status === 'active') === Boolean(account.active))
+    && (!words || [account.name, account.uid, account.email].some((value) => given(value) && String(value).toLowerCase().includes(words))));
 }
 
 // The admin page's sections, in the order of the list, and the views (tabs) in each.
@@ -177,11 +196,7 @@ export function start({ document, mount: root, client, words, routes }) {
     messages: () => showMessages({ document, mount, client, say, locale, refused,
       onCount: (count) => setInbox({ messages: Number.isInteger(count) && count >= 0 ? count : null }) }),
     feedback: () => showFeedback({ document, mount, client, say, locale, refused }),
-    pilots: () => {
-      const panel = make('div', { class: 'ocs__stack' });
-      mount.replaceChildren(panel);
-      return showPilots({ document, panel, client, say });
-    },
+    pilots: () => showPilots({ document, mount, client, say, locale, refused }),
     updates: () => showUpdates({ document, mount, client, say, locale, refused,
       isShown: () => mount.getAttribute('aria-labelledby') === 'odin-admin-tab-updates' }),
     resources: () => showResources({ document, mount, client, say, refused,
@@ -222,11 +237,35 @@ export function start({ document, mount: root, client, words, routes }) {
       make('div', { class: 'ocs__tabs' }, tabList),
       mount)));
 
-  // An account's name in the table, as a button that opens everything about the account
-  function nameCell(account) {
-    const button = make('button', { class: 'ocs__btn small accent', type: 'button', 'aria-label': fill(say.open_account, { name: account.name }) }, account.name);
+  // The button on an account's card that opens everything about the account
+  function openButton(account) {
+    const button = make('button', { class: 'ocs__btn small accent', type: 'button', 'aria-label': fill(say.open_account, { name: account.name }) }, say.open_details);
     button.addEventListener('click', () => showAccount(account));
     return button;
+  }
+
+  // One account as a card, laid out like the News items: who it is, its status, the details it
+  // has, and its buttons
+  function accountCard(account) {
+    const titleId = `odin-account-${account.uid}`;
+    const facts = [
+      given(account.email) && [say.col_email, account.email],
+      given(account.school) && [say.col_school, account.school],
+      account.signed_up_at && [say.col_signed_up, when(account.signed_up_at, locale)],
+      [say.col_runs, String(account.run_count ?? 0)],
+      account.latest_score !== null && account.latest_score !== undefined && [say.col_latest, `${account.latest_score}${say.score_unit}`],
+    ].filter(Boolean);
+    return make('article', { class: 'ocs__card odin__account-card', 'aria-labelledby': titleId, 'data-account': account.uid },
+      make('div', { class: 'odin__account-card-head' },
+        make('abbr', { class: 'ocs__avatar', title: account.name }, initials(account.name || account.uid)),
+        make('div', {},
+          make('h3', { id: titleId }, account.name),
+          make('p', { class: 'odin__account-card-uid' }, given(account.role) ? `${account.uid} · ${account.role}` : account.uid))),
+      make('p', { class: 'ocs__links' },
+        make('span', { class: `ocs__status-pill ${account.active ? 'ocs__status-pill--good' : 'ocs__status-pill--warn'}` },
+          account.active ? say.status_active : say.status_waiting)),
+      make('dl', { class: 'ocs__facts' }, facts.map(([name, value]) => make('div', {}, make('dt', {}, name), make('dd', {}, value)))),
+      make('p', { class: 'ocs__links' }, openButton(account), account.active ? null : activateButton(account)));
   }
 
   // One account: its details, its figures, and its scores over time. All of it
@@ -256,18 +295,19 @@ export function start({ document, mount: root, client, words, routes }) {
     title.focus();
   }
 
-  function statusCell(account) {
-    if (account.active) return say.status_active;
-    const button = make('button', { class: 'ocs__btn small accent', type: 'button' }, say.activate);
-    const cell = make('span', { class: 'odin__status-cell' }, say.status_waiting, ' ', button);
+  // Activate, for an account still waiting for verification
+  function activateButton(account) {
+    const button = make('button', { class: 'ocs__btn small', type: 'button' }, say.activate);
+    const problem = make('span', { role: 'alert' });
     button.addEventListener('click', async () => {
       button.disabled = true;
+      problem.textContent = '';
       const answer = await client.post(`/api/user/${encodeURIComponent(account.uid)}/verify`);
       if (answer.status === 200) { load(); return; }
       button.disabled = false;
-      cell.append(' ', make('span', { role: 'alert' }, answer.body?.message || fill(say.activate_failed, { uid: account.uid })));
+      problem.textContent = answer.body?.message || fill(say.activate_failed, { uid: account.uid });
     });
-    return cell;
+    return make('span', { class: 'odin__status-cell' }, button, problem);
   }
 
   async function load() {
@@ -290,8 +330,24 @@ export function start({ document, mount: root, client, words, routes }) {
     const refresh = make('button', { class: 'ocs__btn small accent', type: 'button' }, say.refresh);
     refresh.addEventListener('click', load);
     const latest = data.signups.latest.length
-      ? make('ul', { class: 'odin__plain-list' }, data.signups.latest.map((row) => make('li', {}, `${row.name} (${row.uid}), ${row.role} · ${when(row.signed_up_at, locale)}`)))
+      ? make('ul', { class: 'odin__plain-list' }, data.signups.latest.map((row) => make('li', {},
+        make('strong', {}, row.name), ` · ${row.uid}`, make('br', {}), make('small', {}, when(row.signed_up_at, locale)))))
       : make('p', {}, say.no_signups);
+
+    // Every account as a card, with a search and a status filter above them
+    const search = make('input', { class: 'ocs__input', type: 'search', id: 'odin-account-search' });
+    const filter = make('select', { class: 'ocs__input', id: 'odin-account-filter' },
+      ACCOUNT_FILTERS.map((value) => make('option', { value }, say[`account_filter_${value}`])));
+    const count = make('p', { role: 'status' });
+    const cards = make('div', { class: 'ocs__card-grid' });
+    function render() {
+      const shown = matchAccounts(data.accounts, search.value, filter.value);
+      count.textContent = fill(say.account_count, { shown: shown.length, total: data.accounts.length });
+      cards.replaceChildren(...(shown.length ? shown.map(accountCard) : [messageBox(document, say.no_account_matches)]));
+    }
+    search.addEventListener('input', render);
+    filter.addEventListener('change', render);
+    render();
     mount.replaceChildren(
       make('p', { class: 'ocs__links' }, refresh),
       tiles(document, [
@@ -305,13 +361,13 @@ export function start({ document, mount: root, client, words, routes }) {
         signupChart(document, data.signups.by_day, say, locale),
         make('section', { class: 'ocs__card', 'aria-labelledby': 'odin-latest-signups' },
           make('h2', { id: 'odin-latest-signups' }, say.latest_signups), latest)),
-      table(document, say.table_caption,
-        [say.col_name, say.col_uid, say.col_email, say.col_role, say.col_school, say.col_status, say.col_signed_up, say.col_runs, say.col_latest],
-        data.accounts.map((account) => [
-          nameCell(account), account.uid, account.email ?? '', account.role, account.school ?? '', statusCell(account),
-          account.signed_up_at ? when(account.signed_up_at, locale) : say.before_tracking,
-          account.run_count, account.latest_score === null ? '' : `${account.latest_score}${say.score_unit}`,
-        ])),
+      make('section', { class: 'ocs__stack', 'aria-labelledby': 'odin-account-list-title' },
+        make('h2', { id: 'odin-account-list-title' }, say.table_caption),
+        make('div', { class: 'odin__admin-tools' },
+          make('div', { class: 'ocs__field' }, make('label', { class: 'ocs__label', for: 'odin-account-search' }, say.account_search), search),
+          make('div', { class: 'ocs__field' }, make('label', { class: 'ocs__label', for: 'odin-account-filter' }, say.account_filter), filter)),
+        count,
+        cards),
     );
   }
 

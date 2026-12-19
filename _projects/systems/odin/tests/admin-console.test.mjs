@@ -18,7 +18,7 @@ for (const key of ['sign_in', 'offline', 'retry', 'loading']) say[key] = key;
 
 const MESSAGES = [
   { id: 2, name: 'Grace Hopper', email: 'hop@example.com', message: 'Second message', created_at: '2026-12-02T10:00:00Z', status: 'new', handled_at: null, topic: 'pilot', note: null, handled_by: null },
-  { id: 1, name: 'Ada Lovelace', email: 'ada@example.com', message: 'First message', created_at: '2026-12-01T10:00:00Z', status: 'handled', handled_at: '2026-12-01T11:00:00Z', topic: 'general', note: 'Called back', handled_by: 'zz_admin' },
+  { id: 1, name: 'Ada Lovelace', email: 'ada@example.com', message: 'First message', created_at: '2026-12-01T10:00:00Z', status: 'handled', handled_at: '2026-12-01T11:00:00Z', topic: 'other', note: 'Called back', handled_by: 'zz_admin' },
 ];
 // The triage request the Messages tab makes first, with no filters chosen
 const TRIAGE_ALL = triageUrl(DEFAULT_FILTERS);
@@ -192,7 +192,7 @@ test('filters that match nothing say so, and Clear filters asks for everything a
   const page = await adminPage({ ...ACCOUNTS, [`GET ${TRIAGE_PATH}`]: (body, path) => triaged(MESSAGES, path === TRIAGE_ALL ? MESSAGES : []) });
   await page.open('messages');
   const control = (name) => page.mount.querySelectorAll(`[name="${name}"]`)[0];
-  control('topic').value = 'school';
+  control('topic').value = 'visit';
   await control('topic').change();
   await settled();
   assert.match(page.mount.textContent, /no_matches/);
@@ -217,9 +217,9 @@ test('each card has its topic badge, and the tiles count each topic', async () =
   const page = await adminPage({ ...ACCOUNTS, [`GET ${TRIAGE_ALL}`]: () => triaged(MESSAGES) });
   await page.open('messages');
   const badges = page.mount.querySelectorAll('[data-topic]');
-  assert.deepEqual(badges.map((badge) => [badge.getAttribute('class'), badge.textContent]), [['ocs__badge', 'topic_pilot'], ['ocs__badge', 'topic_general']]);
+  assert.deepEqual(badges.map((badge) => [badge.getAttribute('class'), badge.textContent]), [['ocs__badge', 'pilot'], ['ocs__badge', 'other']]);
   const figures = page.mount.byTag('dl')[0].byTag('div').map((tile) => tile.textContent);
-  assert.deepEqual(figures, ['messages_new1', 'messages_handled1', 'topic_pilot1', 'topic_school0', 'topic_press0', 'topic_general1']);
+  assert.deepEqual(figures, ['messages_new1', 'messages_handled1', 'pilot1', 'visit0', 'press0', 'other1']);
   // Who handled a message, and its note, are shown
   assert.match(page.mount.textContent, /Handled by zz_admin/);
   assert.equal(page.mount.querySelectorAll('[id="odin-message-1-note"]')[0].textContent, 'Called back');
@@ -309,8 +309,11 @@ test('Reply by email opens a mail to the sender with the subject written', async
 
 test('every word the Messages tab adds is in ui.yml', () => {
   const script = read('js/admin-messages.js');
-  for (const [, key] of script.matchAll(/say\.([a-z_]+)/g)) assert.ok(Object.hasOwn(say, key), `${key} is not in ui.yml`);
-  for (const value of [...TOPICS.map((t) => `topic_${t}`), ...STATUSES.map((s) => `status_${s}`), 'topic_unsorted', 'tab_messages_count']) {
+  // The topics' names are a list of their own, one for each topic
+  const names = ADMIN_WORDS.split(/^ {2}topic_names:$/m)[1].split(/^ {2}\S/m)[0];
+  for (const topic of TOPICS) assert.match(names, new RegExp(`^ {4}${topic}: "`, 'm'), `${topic} has no name`);
+  for (const [, key] of script.matchAll(/say\.([a-z_]+)/g)) if (key !== 'topic_names') assert.ok(Object.hasOwn(say, key), `${key} is not in ui.yml`);
+  for (const value of [...STATUSES.map((s) => `status_${s}`), 'topic_unsorted', 'tab_messages_count']) {
     assert.ok(Object.hasOwn(say, value), `${value} is not in ui.yml`);
   }
 });
@@ -320,9 +323,7 @@ test('the console\'s new parts use only ocs__ classes', () => {
   // Every BEM-style class name in them (block__element) is an OCS one
   const named = [...new Set(scripts.match(/\b[a-z]+__[\w-]+/g))];
   assert.ok(named.includes('ocs__input') && named.includes('ocs__field'));
-  // The pilot request's help line in contact.js is a teammate's feature and keeps its own class
-  const PILOT_CLASSES = ['odin__aside'];
-  for (const name of named.filter((found) => !PILOT_CLASSES.includes(found))) assert.match(name, /^ocs__/, `${name} is not an ocs__ class`);
+  for (const name of named) assert.match(name, /^ocs__/, `${name} is not an ocs__ class`);
   // The tabs, which admin.js builds, too
   assert.match(read('js/admin.js'), /'ocs__tabs-btn active text-blue-500 border-blue-500'/);
 });

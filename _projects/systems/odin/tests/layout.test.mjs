@@ -201,17 +201,24 @@ test('the header builds its menu from the backend, with no link written in', () 
 
 test('each menu is a nav with a label from the interface file', () => {
   const navs = [...markup(layout).matchAll(/<nav\b[^>]*>/g)].map((match) => match[0]);
-  assert.equal(navs.length, 3);
+  assert.equal(navs.length, 5);
   assert.match(navs[0], /aria-label="\{\{ ui\.menu \| escape \}\}"/);
   assert.match(navs[1], /aria-label="\{\{ ui\.account_menu \| escape \}\}"/);
   assert.match(navs[2], /aria-label="\{\{ ui\.account_tabs \| escape \}\}"/);
+  // The footer's two lists of pages are named by their headings, which come from the interface file
+  for (const [nav, name] of [[navs[3], 'explore'], [navs[4], 'more']]) {
+    assert.match(nav, new RegExp(`aria-labelledby="odin-footer-${name}"`));
+    assert.match(markup(layout), new RegExp(`<h2 id="odin-footer-${name}">\\{\\{ ui\\.footer_${name} \\| escape \\}\\}</h2>`));
+  }
 });
 
 test('the header has one account button: log in, or the name of who is signed in, with no menu under it', () => {
   const header = markup(layout).match(/<header\b[\s\S]*?<\/header>/)[0];
   const account = header.match(/<nav\b[^>]*ui\.account_menu[^>]*>([\s\S]*?)<\/nav>/)[1];
   assert.ok(!/data-odin-/.test(account), 'the account button waits for something from the backend');
+  // Log in or the account's name, and nothing else
   assert.equal((account.match(/<a\b/g) || []).length, 2);
+  assert.doesNotMatch(account, /topic=pilot/);
   assert.doesNotMatch(account, /<details|<button/);
   assert.match(account, /<li data-account="signed-out"><a class="ocs__btn small accent" href="\{\{ site\.odin\.account\.login \| relative_url \}\}"/);
   assert.match(account, /<li data-account="signed-in" hidden><a class="ocs__btn small accent" href="\{\{ site\.odin\.routes\.account \| relative_url \}\}" data-account-name><\/a><\/li>/);
@@ -242,7 +249,7 @@ test('the sign-in page keeps every id the template\'s login kit looks for, and n
 
 test('every page ends with one line that says this is a concept site and the device is not cleared', () => {
   const footer = markup(layout).match(/<footer\b[\s\S]*?<\/footer>/)[0];
-  assert.match(footer, /<p>\{\{ ui\.small_print \| escape \}\}<\/p>/);
+  assert.match(footer, /<p class="odin__small-print">\{\{ ui\.small_print \| escape \}\}<\/p>\s*<\/footer>/);
   const line = read('data/ui.yml').match(/^small_print: "(.+)"$/m)[1];
   assert.match(line, /Student concept site/);
   assert.match(line, /not cleared by the FDA/);
@@ -269,9 +276,11 @@ test('the page script starts the tone watcher on the html element', () => {
 
 test('the logo links home through the address _config.yml gives the home page', () => {
   assert.match(layout, /<a class="odin__brand" href="\{\{ site\.odin\.routes\.home \| relative_url \}\}">/);
-  // One logo, in the header. Its description names the site, which is what the link leads to
+  // The logo in the header and again in the footer, each a link home. Its description names the
+  // site, which is what the link leads to
   const logos = [...markup(layout).matchAll(/<img class="odin__logo"[^>]*>/g)].map((match) => match[0]);
-  assert.deepEqual(logos, ['<img class="odin__logo" data-odin-src="site.logo_dark" data-odin-alt="site.name">']);
+  assert.deepEqual(logos, Array(2).fill('<img class="odin__logo" data-odin-src="site.logo_dark" data-odin-alt="site.name">'));
+  assert.equal([...markup(layout).matchAll(/<a class="odin__brand" href="\{\{ site\.odin\.routes\.home \| relative_url \}\}">\s*<img class="odin__logo"/g)].length, 2);
 });
 
 test('every image in the layout and the pages gets its description from the backend', () => {
@@ -297,4 +306,12 @@ test('the tab\'s icon comes from the backend, and until then the browser is give
   assert.match(icon, /\bhref="data:,"/);
   assert.match(icon, /\bdata-odin-image-href="site\.icon"/);
   assert.match(icon, /\bdata-odin-if="site\.icon"/);
+});
+
+test('the top menu is Home, Product, About and News, with no demo link and no pilot button', () => {
+  const config = readFileSync(new URL('../../../_config.yml', kit), 'utf8');
+  assert.match(config, /^ {2}menu: \[home, product, about, news\]$/m);
+  const header = markup(layout).match(/<header\b[\s\S]*?<\/header>/)[0];
+  assert.doesNotMatch(header, /topic=pilot|request_pilot/);
+  assert.doesNotMatch(read('data/ui.yml'), /^request_pilot:/m);
 });

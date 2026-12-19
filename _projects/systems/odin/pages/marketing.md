@@ -55,7 +55,7 @@ permalink: /marketing/
 <section class="odin__section" aria-labelledby="odin-funnel">
   <h2 id="odin-funnel" data-odin-text="sections.funnel.title"></h2>
   <p class="odin__prose" data-odin-if="sections.funnel.text" data-odin-text="sections.funnel.text"></p>
-  <ol class="odin__steps" data-odin-each="sections.funnel.items">
+  <ol class="odin__steps odin__steps--row odin__funnel" data-odin-each="sections.funnel.items">
     <template>
       <li>
         <h3 data-odin-text="item.title"></h3>

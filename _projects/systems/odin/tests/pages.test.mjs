@@ -28,7 +28,15 @@ const PAGES = {
     timeline: ['kicker', 'title', 'text', 'items'],
   },
   eye_test: { intro: ['text'], warning: ['title', 'text'], tasks: ['title', 'items'] },
-  details: { guide: ['items'] },
+  details: {
+    overview: ['title', 'text'], headset: ['title', 'text'], offer: ['title', 'items'], steps: ['items'],
+    eyes: ['title', 'text', 'items'], research: ['title', 'text', 'items'], demo: ['title', 'text', 'items'],
+    warning: ['title', 'text'], data: ['title', 'text', 'items'], site: ['title', 'text'],
+    audience: ['title', 'items'], pillars: ['title', 'items'], channels: ['title', 'items'], funnel: ['title', 'text', 'items'],
+    metrics: ['title', 'items'],
+    // The one long section an older backend still sends, shown as before
+    guide: ['items'],
+  },
   marketing: {
     intro: ['kicker', 'title', 'text', 'image', 'image_alt'],
     audience: ['title', 'items'],
@@ -70,6 +78,7 @@ function contextFor(page, borrow = []) {
     menu: [record(MENU_ITEM, 'item')],
     hubs: [record(MENU_ITEM, 'item')],
     more: [record(MENU_ITEM, 'item')],
+    explore: [record(MENU_ITEM, 'item')],
     team: [record(PERSON, 'item')],
     // As the page context builds it: only the pages with an address here
     pages: Object.fromEntries(routedNames().map((name) => [name, record(['name', 'title', 'description', 'menu'], `pages.${name}`)])),
@@ -207,7 +216,7 @@ test('the mission is said in full on the home page, not again on the product or 
 test('each buyer has a card with a button that opens the contact form asking for a trial', () => {
   const page = read('pages/product.md');
   assert.match(page, /<ul class="odin__audience" data-odin-each="sections\.buyers\.items">/);
-  assert.match(page, /href="\{\{ site\.odin\.routes\.contact \| relative_url \}\}\?trial=1"/);
+  assert.match(page, /href="\{\{ site\.odin\.routes\.contact \| relative_url \}\}\?topic=pilot"/);
   assert.ok(page.indexOf('sections.timeline') < page.indexOf('id="odin-notice"'), 'the timeline comes right before the notice');
 });
 
@@ -302,4 +311,19 @@ test('every part a visitor uses has its controls on the left and what they show 
   const rule = sass.slice(sass.indexOf('.ocs__split.odin__workbench'));
   assert.match(rule, /grid-template-columns: minmax\(0, 2fr\) minmax\(0, 3fr\)/);
   assert.match(rule, /@include odin-narrow \{\s*grid-template-columns: minmax\(0, 1fr\)/);
+});
+
+test('the details page is in groups, with a row of links to them, and still shows an older backend\'s guide', () => {
+  const page = read('pages/details.md');
+  const groups = [...page.matchAll(/<section class="odin__group" id="(odin-details-[a-z]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(groups, ['odin-details-odin', 'odin-details-steps', 'odin-details-eyes', 'odin-details-research',
+    'odin-details-demo', 'odin-details-data', 'odin-details-site', 'odin-details-marketing']);
+  // Each group has a link in the row at the top
+  const contents = page.match(/<nav class="odin__contents"[\s\S]*?<\/nav>/)[0];
+  for (const id of groups) assert.ok(contents.includes(`href="#${id}"`), `no link to ${id}`);
+  // Every section the backend sends for the page is shown
+  for (const name of Object.keys(PAGES.details)) assert.match(page, new RegExp(`sections\\.${name}\\.`), `${name} is not shown`);
+  // The groups show only when the backend sends them, and the old guide only when it is sent
+  assert.match(page, /<nav class="odin__contents" aria-labelledby="odin-contents" data-odin-if="sections\.overview">/);
+  assert.match(page, /data-odin-if="sections\.guide" data-odin-each="sections\.guide\.items"/);
 });

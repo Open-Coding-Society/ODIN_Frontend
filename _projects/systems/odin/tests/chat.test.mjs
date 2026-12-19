@@ -237,3 +237,10 @@ test('every page has the chat\'s place, hidden until it starts, and ui.yml has e
   assert.match(read('sass/main.scss'), /@import "chat";/);
   assert.match(read('sass/_chat.scss'), /^\.odin \{/m);
 });
+
+test('no square shows behind the chat icon: the chat holder has no colour of its own', () => {
+  // The theme colours every aside with !important, and the chat is an aside
+  const sass = read('sass/_chat.scss');
+  assert.match(sass, /\.odin__chat \{[\s\S]*?background: transparent !important;[\s\S]*?> \* \{/);
+  assert.match(sass, /\.odin__chat-launcher \{[^}]*@include odin-focus-ring;/, 'the icon lost its focus ring');
+});

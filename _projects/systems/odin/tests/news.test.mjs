@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { KINDS, TABS, UPDATES_PATH, VR, VR_PREVIEW, byDay, dateBadge, firstTab, isoDay, longDay, monthWeeks, split, start, stepMonth } from '../js/news.js';
+import { KINDS, RSVPS_PATH, TABS, UPDATES_PATH, calendarFile, nextDay, upcomingEvent, VR, VR_PREVIEW, byDay, dateBadge, firstTab, isoDay, longDay, monthWeeks, split, start, stepMonth } from '../js/news.js';
 import { RESOURCES_PATH } from '../js/vr-news.js';
 import { fakeDocument, focus, h } from './fake-dom.mjs';
 
@@ -13,7 +13,9 @@ const read = (path) => readFileSync(new URL(path, kit), 'utf8');
 const WORDS = ['pick_vr', 'vr_title', 'vr_preview_title', 'vr_see_all', 'vr_nothing_yet', 'vr_failed', 'source_before', 'source_after',
   'latest', 'read_article', 'more_title', 'loading', 'offline', 'retry', 'pick_label', 'pick_all', 'pick_event', 'pick_press', 'pick_news', 'kind_event',
   'kind_press', 'kind_news', 'coming', 'earlier', 'open_link', 'nothing_yet', 'nothing_of_kind', 'failed', 'prev_month', 'prev_short', 'this_month', 'next_month', 'next_short', 'pick_day', 'today_mark'];
-const say = Object.fromEntries(WORDS.map((key) => [key, key]));
+const say = Object.fromEntries([...WORDS, 'add_calendar', 'going', 'going_yes', 'going_failed'].map((key) => [key, key]));
+say.going_one = 'one going';
+say.going_many = '{n} going';
 say.day_one = '{day}: 1';
 say.day_many = '{day}: {n}';
 say.latest_from = 'latest from {source}';
@@ -34,7 +36,11 @@ async function newsPage(answers, { search } = {}) {
   const mount = h('div');
   const calls = [];
   let vrCalls = 0;
-  const client = { get: async (path) => {
+  const sent = [];
+  // Who is going: answers.rsvps maps a path to its answer. With none, the backend has no RSVPs.
+  const going = async (method, path) => { sent.push({ method, path }); return answers.rsvps?.[`${method} ${path}`] ?? { status: 404, body: null }; };
+  const client = { put: (path) => going('PUT', path), remove: (path) => going('DELETE', path), get: async (path) => {
+    if (path.startsWith(RSVPS_PATH)) return answers.rsvps?.[path] ?? { status: 404, body: null };
     if (path === RESOURCES_PATH) { vrCalls += 1; return answers.vr ?? { status: 0, body: null }; }
     calls.push(path);
     return answers[path.split('kind=')[1]] ?? { status: 0, body: null };
@@ -45,7 +51,7 @@ async function newsPage(answers, { search } = {}) {
   await settled();
   const tab = (kind) => mount.querySelectorAll(`[data-kind="${kind}"]`)[0];
   const pick = async (kind) => { await tab(kind).press(); await settled(); };
-  return { mount, calls, tab, pick, vrCalls: () => vrCalls };
+  return { mount, calls, tab, pick, vrCalls: () => vrCalls, sent };
 }
 
 const ok = (updates) => ({ status: 200, body: { kind: 'all', today: TODAY, updates } });
@@ -409,6 +415,64 @@ test('an address ending in ?show=vr opens the VR news tab', async () => {
 
 test('VR news is out of the menu, and its old address still has a page', () => {
   const config = readFileSync(new URL('../../../../_config.yml', import.meta.url), 'utf8');
-  assert.match(config, /^  menu: \[home, product, about, news\]$/m);
+  const menu = config.match(/^  menu: \[([^\]]*)\]$/m)[1].split(',').map((name) => name.trim());
+  assert.ok(menu.includes('news') && !menu.includes('vr_news'), 'VR news is in the menu');
   assert.match(config, /^    vr_news: "\/vr-news\/"$/m);
+});
+
+test('a calendar file holds the event as a whole day, with its title, summary and link', () => {
+  const file = calendarFile({ id: 7, title: 'Demo day, San Diego', day: '2027-01-31', summary: 'Try it; free', link: 'https://example.org/e' },
+    new Date('2026-12-18T10:00:00Z'));
+  const lines = file.split('\r\n');
+  assert.equal(lines[0], 'BEGIN:VCALENDAR');
+  for (const line of ['UID:odin-event-7@odin.opencodingsociety.com', 'DTSTAMP:20261218T100000Z', 'DTSTART;VALUE=DATE:20270131',
+    'DTEND;VALUE=DATE:20270201', 'SUMMARY:Demo day\\, San Diego', 'DESCRIPTION:Try it\\; free', 'URL:https://example.org/e']) {
+    assert.ok(lines.includes(line), `no ${line} in ${file}`);
+  }
+  assert.ok(file.endsWith('END:VEVENT\r\nEND:VCALENDAR\r\n'));
+  assert.equal(nextDay('2027-12-31'), '2028-01-01');
+});
+
+test('only an event on today or later is upcoming', () => {
+  assert.equal(upcomingEvent({ kind: 'event', day: TODAY }, TODAY), true);
+  assert.equal(upcomingEvent({ kind: 'event', day: '2026-12-01' }, TODAY), false);
+  assert.equal(upcomingEvent({ kind: 'press', day: '2026-12-12' }, TODAY), false);
+});
+
+test('an upcoming event has Add to calendar, and a past event has no buttons, even with a backend without RSVPs', async () => {
+  const { mount } = await newsPage({ all: ok(ITEMS) });
+  const files = mount.querySelectorAll('[download]');
+  assert.deepEqual(files.map((link) => link.getAttribute('download')), ['odin-event-4.ics']);
+  assert.match(files[0].getAttribute('href'), /^data:text\/calendar;charset=utf-8,BEGIN%3AVCALENDAR/);
+  assert.equal(mount.querySelectorAll('[data-going]').length, 0);
+  assert.doesNotMatch(mount.textContent, /going/);
+});
+
+test('a signed-in visitor can say they are going, and take it back, and the count follows', async () => {
+  const page = await newsPage({ all: ok(ITEMS), rsvps: {
+    [RSVPS_PATH]: { status: 200, body: { counts: { 4: 2 } } },
+    [`${RSVPS_PATH}/mine`]: { status: 200, body: { going: [] } },
+    [`PUT ${RSVPS_PATH}/4`]: { status: 200, body: { id: 4, going: true, count: 3 } },
+    [`DELETE ${RSVPS_PATH}/4`]: { status: 200, body: { id: 4, going: false, count: 2 } },
+  } });
+  const button = () => page.mount.querySelectorAll('[data-going="4"]')[0];
+  assert.match(page.mount.textContent, /2 going/);
+  assert.equal(button().getAttribute('aria-pressed'), 'false');
+  await button().press();
+  assert.deepEqual(page.sent.at(-1), { method: 'PUT', path: `${RSVPS_PATH}/4` });
+  assert.equal(button().getAttribute('aria-pressed'), 'true');
+  assert.match(page.mount.textContent, /3 going/);
+  await button().press();
+  assert.deepEqual(page.sent.at(-1), { method: 'DELETE', path: `${RSVPS_PATH}/4` });
+  assert.match(page.mount.textContent, /2 going/);
+});
+
+test('a visitor who is not signed in sees the count but no I\'m going button', async () => {
+  const page = await newsPage({ all: ok(ITEMS), rsvps: {
+    [RSVPS_PATH]: { status: 200, body: { counts: {} } },
+    [`${RSVPS_PATH}/mine`]: { status: 401, body: null },
+  } });
+  assert.match(page.mount.textContent, /0 going/);
+  assert.equal(page.mount.querySelectorAll('[data-going]').length, 0);
+  assert.equal(page.mount.querySelectorAll('[download]').length, 1);
 });

@@ -50,11 +50,12 @@ export function pageContext({ site, pages, page, name, routes, lists = {}, borro
   const tab = !isText(page.title) || page.title === site.name ? site.name : `${page.title} | ${site.name}`;
   // The other pages of the menu, for a page that leads on to them (the home page's hub)
   const hubs = (lists.hubs ? listed(lists.hubs) : menu).filter((entry) => !entry.current);
-  // The links the footer adds to the menu's
+  // The links the footer adds to the menu's, and the footer's main pages
   const more = lists.footer ? listed(lists.footer) : [];
+  const explore = lists.explore ? listed(lists.explore).filter((entry) => isText(entry.menu)) : [];
   // The people on the about page: every section named team_ and the person
   const team = page.sections.filter((section) => section.name.startsWith('team_'));
-  return { site, page: { name, title: page.title, description: page.description, tab }, menu, hubs, more, team, pages: byName, sections, from };
+  return { site, page: { name, title: page.title, description: page.description, tab }, menu, hubs, more, explore, team, pages: byName, sections, from };
 }
 
 // Each page's address on this site: the path _config.yml gives it, after the site's baseurl.

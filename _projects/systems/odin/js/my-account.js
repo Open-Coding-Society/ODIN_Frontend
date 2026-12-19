@@ -2,10 +2,11 @@
 
 import { h, messageBox } from './dom.js';
 import { start as startRecords } from './records.js';
+import { start as startTeams } from './teams.js';
 
 // The signed-in account's details, as [name, value] pairs. A detail it does not have is left out.
 export function details(account, say) {
-  const given = (value) => typeof value === 'string' && value.trim() !== '' && value !== '?';
+  const given = (value) => typeof value === 'string' && value.trim() !== '' && value !== '?' && value.trim().toLowerCase() !== 'unknown';
   return [[say.col_name, account.name], [say.col_uid, account.uid], [say.col_email, account.email],
     [say.col_role, account.role], [say.col_school, account.school]].filter(([, value]) => given(value));
 }
@@ -34,6 +35,8 @@ async function show({ document, mount, client, words, routes, location = globalT
     return;
   }
   const runs = make('div', { class: 'odin__app' });
+  // The teams card goes under the runs, where its table has room; it stays empty with a backend that has no teams
+  const teams = make('div', {});
   const logout = make('button', { class: 'ocs__btn large accent', type: 'button' }, say.logout);
   const problem = make('p', { class: 'odin__status', role: 'alert' });
   logout.addEventListener('click', async () => {
@@ -49,6 +52,8 @@ async function show({ document, mount, client, words, routes, location = globalT
       make('h2', { id: 'odin-profile' }, say.profile_title),
       make('dl', { class: 'ocs__facts' }, details(body, say).map(([name, value]) => make('div', {}, make('dt', {}, name), make('dd', {}, value))))),
     make('p', { class: 'ocs__links odin__logout' }, logout), problem),
-    make('section', { 'aria-labelledby': 'odin-runs' }, make('h2', { id: 'odin-runs' }, say.runs_title), runs)));
+    make('div', { class: 'ocs__stack' },
+      make('section', { 'aria-labelledby': 'odin-runs' }, make('h2', { id: 'odin-runs' }, say.runs_title), runs), teams)));
   startRecords({ document, mount: runs, client, words: { common: words.common, page: words.page }, routes });
+  startTeams({ document, mount: teams, client, say, locale: document.documentElement?.lang || undefined });
 }

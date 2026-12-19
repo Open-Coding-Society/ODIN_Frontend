@@ -228,3 +228,10 @@ test('the ODIN look has two grounds, and its shared pieces and bold part use the
   assert.match(look, /\.ocs__facts\.odin__figures dt \{\s*color: var\(--odin-signal\) !important;/);
   assert.match(look, /\.odin__bold \{\s*background: color-mix\(in oklab, var\(--odin-signal\) \d+%, var\(--odin-paper\)\);/);
 });
+
+test('the about page shows the team two to a row, one on a phone, with each job on one line', () => {
+  const sass = read('_site.scss');
+  assert.match(sass, /\.odin__team \{[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[\s\S]*?@include odin-narrow \{\s*grid-template-columns: minmax\(0, 1fr\);/);
+  assert.match(sass, /\.odin__person-head \{[\s\S]*?\.ocs__badge \{[^}]*white-space: nowrap;/);
+  assert.match(sass, /\.ocs__facts\.odin__person-facts \{[\s\S]*?dd \{\s*font-size: \$odin-text-caption;/);
+});

@@ -1,10 +1,12 @@
 // The admin page's News and events tab: a form that posts an item (POST /api/odin/updates), and
 // every posted item with a button that removes it (DELETE /api/odin/updates/<id>). Only an Admin
-// may post or remove. The items are the ones the News and events page shows.
+// may post or remove. The items are the ones the News and events page shows. Like the Inbox tabs,
+// the numbers come first, then the form, then the items as cards side by side, the coming ones
+// first and the past ones under them.
 // Written with the help of an AI tool (Claude Code).
 
-import { h, messageBox } from './dom.js';
-import { UPDATES_PATH, card } from './news.js';
+import { fill, h, messageBox, tiles } from './dom.js';
+import { UPDATES_PATH, icon, longDay, split } from './news.js';
 
 // The form's fields, in order. `max` matches the backend's limit (model/odin_update.py). The
 // link and the summary may be left empty.
@@ -60,7 +62,8 @@ export async function showUpdates({ document, mount, client, say, locale, refuse
   const form = make('form', { class: 'ocs__card ocs__stack', 'aria-labelledby': 'odin-update-form-title' },
     make('h2', { id: 'odin-update-form-title' }, say.update_form_title),
     make('div', { class: 'ocs__grid--col2' }, fields[0], fields[2]),
-    fields[1], fields[3], fields[4],
+    make('div', { class: 'ocs__grid--col2' }, fields[1], fields[3]),
+    fields[4],
     make('p', { class: 'ocs__links' }, post),
     status);
 
@@ -124,16 +127,42 @@ export async function showUpdates({ document, mount, client, say, locale, refuse
       if (removed.status !== 0 && refused(removed, () => reload(''))) return;
       problem.textContent = removed.status === 0 ? say.offline : removed.body?.message || say.remove_failed;
     });
-    const shown = card(document, item, say, locale);
-    shown.append(row);
-    return shown;
+    // One card: its kind and date on one line (no second calendar badge), its title, summary and
+    // link, and the Remove button at the bottom
+    const titleId = `odin-update-${item.id}`;
+    const link = typeof item.link === 'string' && item.link.startsWith('https://') ? item.link : null;
+    return make('article', { class: 'ocs__card ocs__stack', 'aria-labelledby': titleId, 'data-day': item.day },
+      make('p', { class: 'ocs__links' },
+        make('span', { class: 'ocs__status-pill ocs__status-pill--neutral' }, icon(document, item.kind), ' ', say[`kind_${item.kind}`] ?? item.kind),
+        make('time', { datetime: item.day }, longDay(item.day, locale))),
+      make('h3', { id: titleId }, item.title),
+      item.summary && make('p', {}, item.summary),
+      link && make('p', {}, make('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, say.open_link)),
+      row);
   });
 
+  // The coming items, then the past ones, each a heading over its cards
+  const today = answer.body.today || new Date().toISOString().slice(0, 10);
+  const { coming, earlier } = split(answer.body.updates, today);
+  const byId = new Map(answer.body.updates.map((item, index) => [item.id, items[index]]));
+  const group = (id, title, list) => (list.length
+    ? make('section', { class: 'ocs__stack', 'aria-labelledby': id },
+      make('h2', { id }, fill(title, { n: list.length })),
+      make('div', { class: 'ocs__card-grid' }, list.map((item) => byId.get(item.id))))
+    : null);
+
   mount.replaceChildren(make('div', { class: 'ocs__stack ocs__stack--wide' },
+    tiles(document, [
+      { label: say.updates_coming, value: coming.length },
+      { label: say.updates_past, value: earlier.length },
+      { label: say.updates_total, value: answer.body.updates.length },
+    ]),
     form,
-    make('section', { class: 'ocs__stack', 'aria-labelledby': 'odin-update-list-title' },
-      make('h2', { id: 'odin-update-list-title' }, say.updates_list),
-      items.length ? items : messageBox(document, say.no_updates))));
+    items.length
+      ? make('div', { class: 'ocs__stack', 'aria-label': say.updates_list },
+        group('odin-update-coming', say.updates_coming_title, coming),
+        group('odin-update-past', say.updates_past_title, earlier))
+      : messageBox(document, say.no_updates)));
   // After a post or a remove, the keyboard and a screen reader land on the line that says so
   if (notice) status.focus();
 }

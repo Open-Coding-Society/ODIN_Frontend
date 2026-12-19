@@ -44,6 +44,8 @@ odin:
   menu: [home, product, about, news]
   hubs: [product, about, news, account]
   footer: [contact, marketing, details]
+  # The footer's Explore column. Its More column is the footer list above
+  explore: [product, eye_test, about, news]
   # The template's own account pages, which the ODIN header links to. Their pages, scripts and
   # styles are the template's (the systems/login and systems/profile kits); ODIN adds nothing
   # to them.

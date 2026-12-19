@@ -69,3 +69,62 @@ test('the menu, the hubs and the footer follow the lists in the config, in their
   assert.deepEqual(context.more.map(({ name }) => name), ['contact']);
   assert.deepEqual(context.team.map(({ name }) => name), ['team_one']);
 });
+
+// A run as the backend sends it: id, date and the four scores
+const run = (id, day, [follow, jump, hold, overall]) => ({ id, taken_at: `2026-12-${day}T10:00:00Z`, pursuit_score: follow,
+  saccade_score: jump, fixation_score: hold, score: overall, band: 'steady' });
+const RUNS = [run(3, 12, [70, 60, 80, 70]), run(2, 10, [80, 70, 85, 78]), run(1, 8, [75, 65, 90, 76])];
+const baselinePage = { ...page, ...Object.fromEntries(['baseline_title', 'baseline_none', 'baseline_same', 'baseline_dates', 'baseline_caption',
+  'baseline_note', 'baseline_failed', 'col_task', 'col_baseline', 'col_latest', 'col_change', 'set_baseline', 'is_baseline', 'clear_baseline',
+  'col_follow', 'col_jump', 'col_hold', 'col_overall'].map((key) => [key, key])) };
+
+async function withRuns(body, put = async () => ({ status: 200, body: { baseline_id: 2 } })) {
+  const mount = h('div');
+  const sent = [];
+  const client = {
+    get: async (path) => (path === '/api/id' ? { status: 200, body: HOP } : { status: 200, body }),
+    put: async (path, value) => { sent.push({ path, value }); return put(path, value); },
+    remove: async (path) => { sent.push({ path }); return { status: 200, body: { baseline_id: null } }; },
+  };
+  await start({ document: fakeDocument(mount), mount, client, words: { common: {}, page: baselinePage }, routes: { home: '/', login: '/login', eye_test: '/demo/' }, location: {} });
+  await new Promise((done) => { setImmediate(done); });
+  return { mount, sent };
+}
+
+test('the newest run is compared with the baseline task by task, with the not-a-medical-test line', async () => {
+  const { mount } = await withRuns({ uid: 'hop', name: 'Grace Hopper', runs: RUNS, baseline_id: 1 });
+  const text = mount.textContent;
+  assert.match(text, /baseline_title/);
+  // Follow 75 to 70, Jump 65 to 60, Hold 90 to 80, Overall 76 to 70
+  assert.match(text, /col_follow7570-5col_jump6560-5col_hold9080-10col_overall7670-6/);
+  assert.match(text, /baseline_note/);
+});
+
+test('with no baseline the card says how to set one, and each run has a Set as baseline button that saves it', async () => {
+  const { mount, sent } = await withRuns({ uid: 'hop', name: 'Grace Hopper', runs: RUNS, baseline_id: null });
+  assert.match(mount.textContent, /baseline_none/);
+  const buttons = mount.querySelectorAll('[data-baseline]');
+  assert.equal(buttons.length, 3);
+  await buttons.find((button) => button.getAttribute('data-baseline') === '2').press();
+  assert.deepEqual(sent, [{ path: '/api/odin/baseline', value: { id: 2 } }]);
+  // Run 2 is now the baseline: the card compares the newest run with it, and its row can clear it
+  assert.match(mount.textContent, /col_overall7870-8/);
+  assert.equal(mount.querySelectorAll('[data-baseline]').length, 2);
+});
+
+test('when the newest run is the baseline the card says to run the demo again', async () => {
+  const { mount } = await withRuns({ uid: 'hop', name: 'Grace Hopper', runs: RUNS, baseline_id: 3 });
+  assert.match(mount.textContent, /baseline_same/);
+});
+
+test('a backend without baselines shows the runs as before, with no card and no buttons', async () => {
+  const { mount } = await withRuns({ uid: 'hop', name: 'Grace Hopper', runs: RUNS });
+  assert.doesNotMatch(mount.textContent, /baseline_/);
+  assert.equal(mount.querySelectorAll('[data-baseline]').length, 0);
+});
+
+test('a baseline that could not be saved says so', async () => {
+  const { mount } = await withRuns({ uid: 'hop', name: 'Grace Hopper', runs: RUNS, baseline_id: null }, async () => ({ status: 500, body: null }));
+  await mount.querySelectorAll('[data-baseline]')[0].press();
+  assert.match(mount.textContent, /baseline_failed/);
+});

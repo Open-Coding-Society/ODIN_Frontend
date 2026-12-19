@@ -111,9 +111,45 @@
       <p class="ocs__loading">{{ ui.noscript | escape }}</p>
     </noscript>
   </main>
-  {%- comment -%} One line on every page: what this site is, and that the device is not cleared. The full notice is on the pages that make the product's claims. {%- endcomment %}
-  <footer class="odin__small-print" data-odin-state="ready" hidden>
-    <p>{{ ui.small_print | escape }}</p>
+  {%- comment -%} On every page: where to go next in four columns (ODIN and its social links, the main pages, the other pages, how to reach ODIN), then one line saying what this site is and that the device is not cleared. The full notice is on the pages that make the product's claims. The links come from _config.yml and their words, like the phone, email and address, from the backend. {%- endcomment %}
+  <footer class="odin__footer" data-odin-state="ready" hidden>
+    <div class="odin__footer-columns">
+      <section aria-label="{{ ui.footer_about | escape }}">
+        <a class="odin__brand" href="{{ site.odin.routes.home | relative_url }}">
+          <img class="odin__logo" data-odin-src="site.logo_dark" data-odin-alt="site.name">
+        </a>
+        <p data-odin-text="site.tagline"></p>
+        <p class="ocs__links">
+          <a data-odin-if="site.instagram" data-odin-href="site.instagram">{{ ui.instagram | escape }}</a>
+          <a data-odin-if="site.linkedin" data-odin-href="site.linkedin">{{ ui.linkedin | escape }}</a>
+        </p>
+      </section>
+      <nav aria-labelledby="odin-footer-explore" data-odin-if="explore">
+        <h2 id="odin-footer-explore">{{ ui.footer_explore | escape }}</h2>
+        <ul data-odin-each="explore">
+          <template>
+            <li><a data-odin-route="item.name" data-odin-text="item.menu"></a></li>
+          </template>
+        </ul>
+      </nav>
+      <nav aria-labelledby="odin-footer-more">
+        <h2 id="odin-footer-more">{{ ui.footer_more | escape }}</h2>
+        <ul data-odin-if="more" data-odin-each="more">
+          <template>
+            <li><a data-odin-route="item.name" data-odin-text="item.menu"></a></li>
+          </template>
+        </ul>
+      </nav>
+      <section aria-labelledby="odin-footer-contact">
+        <h2 id="odin-footer-contact">{{ ui.footer_contact | escape }}</h2>
+        <ul>
+          <li data-odin-if="site.phone"><a data-odin-tel="site.phone" data-odin-text="site.phone"></a></li>
+          <li data-odin-if="site.email"><a data-odin-mail="site.email" data-odin-text="site.email"></a></li>
+          <li data-odin-if="site.address" data-odin-text="site.address"></li>
+        </ul>
+      </section>
+    </div>
+    <p class="odin__small-print">{{ ui.small_print | escape }}</p>
   </footer>
   {%- comment -%} The chat in the bottom-right corner, with the page's feedback inside it (js/chat.js). It stays hidden until the backend sends the chat's greeting, so a backend without the chat leaves the page as it was. {%- endcomment %}
   <aside class="odin__chat" aria-label="{{ ui.chat.label | escape }}" data-odin-chat hidden></aside>
@@ -192,7 +228,7 @@
       content: createContent({ baseUrl: pythonURI }),
       name: {{ page_name | jsonify }},
       routes,
-      lists: { menu: {{ site.odin.menu | jsonify }}, hubs: {{ site.odin.hubs | jsonify }}, footer: {{ site.odin.footer | jsonify }} },
+      lists: { menu: {{ site.odin.menu | jsonify }}, hubs: {{ site.odin.hubs | jsonify }}, footer: {{ site.odin.footer | jsonify }}, explore: {{ site.odin.explore | jsonify }} },
       // The other pages whose sections this page shows too, from its front matter as odin_borrow
       borrow: {{ page.odin_borrow | jsonify }} ?? [],
       titles: { loading: {{ ui.loading | jsonify }}, error: {{ ui.error_title | jsonify }} },

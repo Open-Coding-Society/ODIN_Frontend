@@ -16,6 +16,12 @@
     // Only the icon and the panel take the mouse, so the empty space beside the icon counts as
     // leaving it, and the page under that space can still be clicked
     pointer-events: none;
+    // The chat is an aside, and the theme gives every aside a panel colour (with !important). Here
+    // it is only a holder for the icon and the panel, so it has no colour or edge of its own and
+    // no square shows behind the round icon.
+    border: 0;
+    background: transparent !important;
+    box-shadow: none;
 
     > * {
       pointer-events: auto;

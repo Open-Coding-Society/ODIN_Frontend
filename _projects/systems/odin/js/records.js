@@ -1,5 +1,8 @@
 // The records page: the signed-in visitor's saved demo runs (GET /api/odin/assessments), as
 // figures, a chart of the overall score over time and a table of every run.
+// One run can be the account's baseline (PUT /api/odin/baseline), the way a concussion check
+// compares an athlete with their own healthy result: a card compares the newest run with it, task
+// by task. A backend older than baselines sends no baseline_id, and then neither part is shown.
 
 import { fill, h, messageBox, s, table, tiles, when } from './dom.js';
 
@@ -13,6 +16,34 @@ export function summary(runs) {
     best: Math.max(...scores),
     average: Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length),
   };
+}
+
+// Each task's score and the overall one, as the backend names them
+export const TASKS = [
+  { key: 'pursuit_score', label: 'col_follow' },
+  { key: 'saccade_score', label: 'col_jump' },
+  { key: 'fixation_score', label: 'col_hold' },
+  { key: 'score', label: 'col_overall' },
+];
+
+export const BASELINE_PATH = '/api/odin/baseline';
+
+// The newest run beside the baseline, task by task, with how much each score moved. Null when
+// there is no baseline, or when the newest run is the baseline.
+export function comparison(runs, baselineId) {
+  const baseline = runs.find((run) => run.id === baselineId);
+  const latest = runs[0];
+  if (!baseline || !latest || latest.id === baseline.id) return null;
+  return {
+    baseline,
+    latest,
+    rows: TASKS.map(({ key, label }) => ({ label, baseline: baseline[key], latest: latest[key], change: latest[key] - baseline[key] })),
+  };
+}
+
+// A change in points, with its sign: +4, -3 or 0
+export function signed(change) {
+  return change > 0 ? `+${change}` : String(change);
 }
 
 // The chart's geometry: the plot's size and each run's point, oldest on the left.
@@ -70,6 +101,28 @@ export function start({ document, mount, client, words, routes }) {
       return;
     }
     const { runs, name, uid } = answer.body;
+    // undefined from a backend that has no baselines; null for an account that has not set one
+    const baselines = Object.hasOwn(answer.body, 'baseline_id');
+    show(runs, name, uid, baselines, answer.body.baseline_id ?? null);
+  }
+
+  // The card that compares the newest run with the baseline, or says how to set one
+  function baselineCard(runs, baselineId) {
+    const make = (tag, attributes, ...children) => h(document, tag, attributes, ...children);
+    const compared = comparison(runs, baselineId);
+    const parts = [make('h3', { id: 'odin-baseline-title' }, say.baseline_title)];
+    if (compared) {
+      parts.push(make('p', {}, fill(say.baseline_dates, { baseline: when(compared.baseline.taken_at, locale), latest: when(compared.latest.taken_at, locale) })),
+        table(document, say.baseline_caption, [say.col_task, say.col_baseline, say.col_latest, say.col_change],
+          compared.rows.map((row) => [say[row.label], row.baseline, row.latest, signed(row.change)])));
+    } else {
+      parts.push(make('p', {}, baselineId === null ? say.baseline_none : say.baseline_same));
+    }
+    parts.push(make('p', { class: 'ocs__text' }, say.baseline_note));
+    return make('section', { class: 'ocs__card ocs__stack', 'aria-labelledby': 'odin-baseline-title' }, parts);
+  }
+
+  function show(runs, name, uid, baselines, baselineId) {
     const who = h(document, 'p', { class: 'odin__aside' }, fill(say.signed_in_as, { name, uid }));
     if (runs.length === 0) {
       mount.replaceChildren(who, messageBox(document, say.empty, { label: say.try_demo, href: routes.eye_test }));
@@ -77,8 +130,31 @@ export function start({ document, mount, client, words, routes }) {
     }
     const figures = summary(runs);
     const band = (run) => say[`band_${run.band}`] ?? run.band;
+    const problem = h(document, 'p', { role: 'alert' });
+    // Sets or clears the baseline, then shows the runs again with it
+    async function choose(runId) {
+      const answer = runId === null ? await client.remove(BASELINE_PATH) : await client.put(BASELINE_PATH, { id: runId });
+      if (answer.status === 200) {
+        show(runs, name, uid, baselines, answer.body?.baseline_id ?? runId);
+        return;
+      }
+      problem.textContent = answer.status === 0 ? say.offline : say.baseline_failed;
+    }
+    const mark = (run) => {
+      if (run.id === baselineId) {
+        const clear = h(document, 'button', { type: 'button', class: 'ocs__btn small' }, say.clear_baseline);
+        clear.addEventListener('click', () => choose(null));
+        return h(document, 'span', {}, h(document, 'strong', {}, say.is_baseline), ' ', clear);
+      }
+      const set = h(document, 'button', { type: 'button', class: 'ocs__btn small', 'data-baseline': run.id }, say.set_baseline);
+      set.addEventListener('click', () => choose(run.id));
+      return set;
+    };
+    const headings = [say.col_date, say.col_follow, say.col_jump, say.col_hold, say.col_overall, say.col_band];
+    const cells = (run) => [when(run.taken_at, locale), run.pursuit_score, run.saccade_score, run.fixation_score, run.score, band(run)];
     mount.replaceChildren(
       who,
+      ...(baselines ? [baselineCard(runs, baselineId)] : []),
       tiles(document, [
         { label: say.runs, value: figures.count },
         { label: say.latest, value: `${figures.latest}${say.score_unit}` },
@@ -87,8 +163,9 @@ export function start({ document, mount, client, words, routes }) {
       ]),
       scoreChart(document, runs, say, locale),
       table(document, say.table_caption,
-        [say.col_date, say.col_follow, say.col_jump, say.col_hold, say.col_overall, say.col_band],
-        runs.map((run) => [when(run.taken_at, locale), run.pursuit_score, run.saccade_score, run.fixation_score, run.score, band(run)])),
+        baselines ? [...headings, say.col_baseline] : headings,
+        runs.map((run) => (baselines ? [...cells(run), mark(run)] : cells(run)))),
+      problem,
       h(document, 'p', { class: 'ocs__links' }, h(document, 'a', { class: 'ocs__btn', href: routes.eye_test }, say.try_demo)),
     );
   }

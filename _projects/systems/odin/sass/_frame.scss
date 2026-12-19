@@ -117,18 +117,92 @@
     }
   }
 
-  // One quiet line at the end of every page
+  // The end of every page: four columns of where to go next, a shade off the page like the
+  // header, then one quiet line. The columns stack on a phone.
+  .odin__footer {
+    margin-top: $odin-space-section;
+    border-top: $odin-rule-line;
+    background: color-mix(in srgb, var(--odin-ink) 4%, var(--odin-paper));
+  }
+
+  .odin__footer-columns {
+    @include odin-column;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+    gap: $odin-space-block;
+    padding-top: $odin-space-block;
+    padding-bottom: $odin-space-block;
+
+    // A phone: ODIN on top, the two lists of pages side by side, then how to reach ODIN
+    @include odin-narrow {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: $odin-gap;
+
+      > :first-child,
+      > :last-child {
+        grid-column: 1 / -1;
+      }
+    }
+
+    h2 {
+      margin: 0 0 $odin-gap-tight;
+      color: var(--odin-ink);
+      font-size: $odin-text-caption;
+      font-weight: 600;
+    }
+
+    ul {
+      @include odin-plain-list;
+    }
+
+    li {
+      padding: 0.2rem 0;
+      color: var(--odin-quiet);
+      font-size: $odin-text-caption;
+    }
+
+    p {
+      margin: $odin-gap-tight 0 0;
+      color: var(--odin-quiet);
+      font-size: $odin-text-caption;
+    }
+
+    // Tall enough for a thumb on a phone
+    a:not(.odin__brand) {
+      color: var(--odin-ink);
+      text-decoration: none;
+
+      &:hover {
+        color: var(--odin-signal);
+        text-decoration: underline;
+      }
+
+      @include odin-narrow {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+    }
+
+    .ocs__links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 $odin-gap;
+    }
+  }
+
+  // One quiet line at the end of every page: what this site is and that the device is not cleared
   .odin__small-print {
     @include odin-column;
 
+    margin: 0;
     padding-top: $odin-gap;
     padding-bottom: $odin-gap;
-
-    p {
-      color: var(--odin-quiet);
-      font-size: 0.75rem;
-      text-align: center;
-    }
+    border-top: $odin-rule-line;
+    color: var(--odin-quiet);
+    font-size: 0.75rem;
+    text-align: center;
   }
 
   // The device's regulatory status in ODIN's words, on the pages that make its claims

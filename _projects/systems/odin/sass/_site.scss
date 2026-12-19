@@ -436,18 +436,29 @@
   }
 
   // About: each person is a card with everything showing: a square photo beside the name and
-  // job, then what they studied, their background and their work. Two cards to a row, the same
-  // height, each LinkedIn link along the bottom; one to a row on a narrow screen.
+  // job, then what they studied, their background and their work. Two cards to a row, never three,
+  // the same height, each LinkedIn link along the bottom; one to a row on a narrow screen. So a
+  // wide screen leaves no row part empty. With an odd number of people the last card takes the
+  // whole row.
   .odin__team {
     @include odin-plain-list;
 
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: $odin-space-block;
     margin-top: $odin-space-block;
 
+    @include odin-narrow {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
     > li {
       display: flex;
+
+      // Counted among the cards only: the list also holds the card's template
+      &:last-of-type:nth-of-type(odd) {
+        grid-column: 1 / -1;
+      }
     }
   }
 
@@ -486,8 +497,10 @@
     grid-area: head;
     align-self: center;
 
+    // The job on one line
     .ocs__badge {
       margin: $odin-gap-tight 0 0;
+      white-space: nowrap;
     }
   }
 
@@ -515,6 +528,11 @@
 
     dt {
       font-weight: 600;
+    }
+
+    // The shared facts list sets its own size on each fact, so the caption size is set here too
+    dd {
+      font-size: $odin-text-caption;
     }
   }
 
@@ -1175,5 +1193,11 @@
 
   .odin__section.odin__demo .odin__workbench > .odin__app {
     margin-top: 0;
+
+    // A phone: the demo box first, so Start the demo shows without scrolling, then the explanation.
+    // A wide screen keeps the explanation on the left and the box on the right.
+    @include odin-narrow {
+      order: -1;
+    }
   }
 }

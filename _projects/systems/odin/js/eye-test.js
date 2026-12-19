@@ -97,11 +97,13 @@ export function start({ document, mount, client, words, routes, storage = global
   const target = make('button', { class: 'odin__dot odin__dot--target', type: 'button', hidden: true, 'aria-label': say.jump_title });
   const panelTitle = make('h2', { class: 'odin__arena-title' });
   const panelText = make('p');
+  // On the start box only: this is not a medical test, and what to do after a knock to the head
+  const panelNote = make('p', { class: 'odin__arena-note' });
   const panelStep = make('p', { class: 'ocs__badge' });
   const panelButton = make('button', { class: 'ocs__btn large accent fill', type: 'button' });
   // The button sits in the very middle of the box, so the follow task's dot starts under the pointer
   const panel = make('div', { class: 'odin__arena-panel' },
-    make('div', { class: 'odin__arena-words' }, panelStep, panelTitle, panelText), panelButton);
+    make('div', { class: 'odin__arena-words' }, panelStep, panelTitle, panelText, panelNote), panelButton);
   const arena = make('div', { class: 'odin__arena', role: 'region', 'aria-label': say.arena_label },
     dot, centre, distractor, target, panel, hud);
   const pending = make('div', { class: 'ocs__callout', hidden: true });
@@ -140,11 +142,13 @@ export function start({ document, mount, client, words, routes, storage = global
   });
 
   // The panel in the middle of the box: what comes next, and the button that starts it
-  function ask({ step, title, text, button, focus = true }) {
+  function ask({ step, title, text, note, button, focus = true }) {
     panelStep.textContent = step ?? '';
     panelStep.hidden = !step;
     panelTitle.textContent = title;
     panelText.textContent = text;
+    panelNote.textContent = note ?? '';
+    panelNote.hidden = !note;
     panelButton.textContent = button;
     panel.hidden = false;
     hud.textContent = '';
@@ -271,7 +275,7 @@ export function start({ document, mount, client, words, routes, storage = global
     hud.textContent = '';
     const shown = showResults(measures, scoreRun(measures));
     // The box offers another run at once; the results keep the keyboard's focus
-    const another = ask({ title: say.intro_title, text: say.intro_text, button: say.again, focus: false });
+    const another = ask({ title: say.intro_title, text: say.intro_text, note: say.intro_safety, button: say.again, focus: false });
     await save(measures, shown);
     await another;
     results.hidden = true;
@@ -292,5 +296,5 @@ export function start({ document, mount, client, words, routes, storage = global
     pending.hidden = false;
   }
 
-  ask({ title: say.intro_title, text: say.intro_text, button: say.start }).then(run);
+  ask({ title: say.intro_title, text: say.intro_text, note: say.intro_safety, button: say.start }).then(run);
 }
