@@ -6,7 +6,7 @@ import { start as startTeams } from './teams.js';
 
 // The signed-in account's details, as [name, value] pairs. A detail it does not have is left out.
 export function details(account, say) {
-  const given = (value) => typeof value === 'string' && value.trim() !== '' && value !== '?';
+  const given = (value) => typeof value === 'string' && value.trim() !== '' && value !== '?' && value.trim().toLowerCase() !== 'unknown';
   return [[say.col_name, account.name], [say.col_uid, account.uid], [say.col_email, account.email],
     [say.col_role, account.role], [say.col_school, account.school]].filter(([, value]) => given(value));
 }
