@@ -6,6 +6,7 @@ odin_borrow: [product, contact]
 
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable -->
+{%- assign say = site.data.projects.odin.ui.home -%}
 <div class="odin__cover odin__hero">
   <img class="odin__cover-photo" data-odin-src="sections.welcome.image" data-odin-alt="sections.welcome.image_alt">
   <div class="ocs__split odin__hero-inner">
@@ -14,8 +15,8 @@ odin_borrow: [product, contact]
       <p class="odin__hero-kicker" data-odin-if="sections.welcome.kicker" data-odin-text="sections.welcome.kicker"></p>
       <div class="ocs__stack odin__hero-mission" data-odin-paragraphs="from.product.goal.text"></div>
       <p class="ocs__links odin__hero-links">
-        <a class="ocs__btn large accent fill" data-odin-route="pages.product.name" data-odin-text="sections.explore.title"></a>
-        <a class="ocs__btn large accent" data-odin-route="pages.about.name" data-odin-if="sections.welcome.action" data-odin-text="sections.welcome.action"></a>
+        <a class="ocs__btn large accent fill" data-odin-if="pages.eye_test" data-odin-route="pages.eye_test.name" data-odin-text="pages.eye_test.menu"></a>
+        <a class="ocs__btn large accent" href="{{ site.odin.routes.contact | relative_url }}?topic=pilot">{{ say.request_pilot | escape }}</a>
       </p>
     </div>
     <div class="odin__gaze odin__gaze--hero" data-odin-gaze aria-hidden="true"><span class="odin__eye"><span class="odin__pupil" data-odin-pupil></span></span><span class="odin__eye"><span class="odin__pupil" data-odin-pupil></span></span></div>
@@ -34,6 +35,30 @@ odin_borrow: [product, contact]
       </li>
     </template>
   </ul>
+</section>
+<section class="odin__section" id="odin-pilot" aria-labelledby="odin-pilot-title">
+  <div class="ocs__stack">
+    <h2 id="odin-pilot-title">{{ say.pilot_title | escape }}</h2>
+    <p>{{ say.pilot_text | escape }}</p>
+  </div>
+  <ol class="odin__steps odin__steps--row odin__steps--plain">
+    <li>
+      <h3>{{ say.pilot_ask_title | escape }}</h3>
+      <p>{{ say.pilot_ask_text | escape }}</p>
+    </li>
+    <li>
+      <h3>{{ say.pilot_follow_title | escape }}</h3>
+      <p>{{ say.pilot_follow_text | escape }}</p>
+    </li>
+    <li>
+      <h3>{{ say.pilot_run_title | escape }}</h3>
+      <p>{{ say.pilot_run_text | escape }}</p>
+    </li>
+  </ol>
+  <p class="ocs__links odin__hero-links">
+    <a class="ocs__btn large accent fill" data-odin-if="pages.eye_test" data-odin-route="pages.eye_test.name" data-odin-text="pages.eye_test.menu"></a>
+    <a class="ocs__btn large accent" href="{{ site.odin.routes.contact | relative_url }}?topic=pilot">{{ say.request_pilot | escape }}</a>
+  </p>
 </section>
 <section class="odin__section" aria-labelledby="odin-proof" data-odin-if="sections.proof">
   <div class="odin__proof">

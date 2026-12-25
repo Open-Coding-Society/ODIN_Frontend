@@ -38,16 +38,11 @@
     }
   }
 
-  // An arrow on the way in, a play mark on the way through the steps
+  // An arrow on the first button, the way into the demo
   .odin__hero-links {
     a:first-child::after {
       content: "\2192";
       margin-left: 0.5em;
-    }
-
-    a:last-child::before {
-      content: "\25B7";
-      margin-right: 0.5em;
     }
   }
 

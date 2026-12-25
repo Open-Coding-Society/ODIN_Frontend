@@ -178,9 +178,6 @@ test('the home page opens on the mission and the eyes, then a card for each hub,
   assert.match(home, /<ul class="odin__hubs" data-odin-if="hubs" data-odin-each="hubs">/);
   assert.match(home, /<a class="ocs__nav-card" data-odin-route="item\.name">/);
   assert.match(home, /data-odin-each="from\.product\.steps\.items"/);
-  // The two buttons lead to pages: Explore ODIN to Product, Learn how it works to About
-  assert.match(home, /<a class="ocs__btn large accent fill" data-odin-route="pages\.product\.name" data-odin-text="sections\.explore\.title"><\/a>/);
-  assert.match(home, /<a class="ocs__btn large accent" data-odin-route="pages\.about\.name" data-odin-if="sections\.welcome\.action"/);
   assert.doesNotMatch(home, /href="#odin-/);
   // The cards lead to the main pages, each with a sign of its own
   const config = readFileSync(new URL('../../../_config.yml', kit), 'utf8');
