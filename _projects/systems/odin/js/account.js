@@ -33,12 +33,26 @@ export async function showAccount({ root, client, location }) {
   return account;
 }
 
-// The login link's address with this page as the place to come back to. On the login page itself
+// The login page's address with this page as the place to come back to. On the login page itself
 // it is left alone: that page keeps the destination it was opened with.
-export function addReturn(link, location) {
-  const login = new URL(link.getAttribute('href'), location.href);
-  if (login.pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, '')) return;
-  if (login.searchParams.has('returnTo')) return;
+export function loginAddress(address, location) {
+  if (!location?.href) return address;
+  const login = new URL(address, location.href);
+  if (login.pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, '')) return address;
+  if (login.searchParams.has('returnTo')) return address;
   login.searchParams.set('returnTo', location.pathname + location.search + location.hash);
-  link.setAttribute('href', login.pathname + login.search);
+  return login.pathname + login.search;
+}
+
+export function addReturn(link, location) {
+  link.setAttribute('href', loginAddress(link.getAttribute('href'), location));
+}
+
+// What to tell a visitor who is signed in but whom the backend refuses (403). Logging in again
+// would not help them. A new mentor's account waits for an Admin, and the backend's own message
+// says any other reason, such as a guest account that has expired.
+export function refusedText(answer, say) {
+  const message = answer.body?.message;
+  if (typeof message !== 'string' || !message) return say.failed;
+  return /pending verification/i.test(message) ? say.account_waiting : message;
 }

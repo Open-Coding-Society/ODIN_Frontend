@@ -247,6 +247,21 @@ test('the sign-in page keeps every id the template\'s login kit looks for, and n
   for (const [, key] of form.matchAll(/\{\{\s*ui\.([a-z_]+)/g)) assert.match(ui, new RegExp(`^${key}: ".+"$`, 'm'), `data/ui.yml has no ${key}`);
 });
 
+test('the login kit finds the sign-up button: it is the first button inside .signup-card', () => {
+  const script = readFileSync(new URL('../login/js/login-page.js', kit), 'utf8');
+  assert.match(script, /querySelector\("\.signup-card button"\)/);
+  const card = markup(read('includes/sign-in.html')).match(/<div class="signup-card">([\s\S]*?)<\/div>/g);
+  assert.equal(card.length, 1);
+  assert.deepEqual(card[0].match(/<button[^>]*>/g), ['<button class="ocs__btn large accent fill" type="submit">']);
+});
+
+test('the sign-in page has no chat over its button, and a forgotten password leads to a page the site has', () => {
+  assert.match(layout, /\{%- unless page\.permalink == site\.odin\.account\.login %\}\s*<aside class="odin__chat"[^\n]*\s*\{%- endunless %\}/);
+  const form = read('includes/sign-in.html');
+  assert.match(form, /href="\{\{ site\.odin\.routes\.contact \| append: '\?topic=other' \| relative_url \}\}">\{\{ ui\.forgot \| escape \}\}/);
+  assert.doesNotMatch(form, /\/support/);
+});
+
 test('every page ends with one line that says this is a concept site and the device is not cleared', () => {
   const footer = markup(layout).match(/<footer\b[\s\S]*?<\/footer>/)[0];
   assert.match(footer, /<p class="odin__small-print">\{\{ ui\.small_print \| escape \}\}<\/p>\s*<\/footer>/);

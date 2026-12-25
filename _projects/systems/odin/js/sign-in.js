@@ -14,6 +14,20 @@ export function startSignIn(root, hash = '') {
   showPart(root, hash === '#signup' ? 'signup' : 'login');
 }
 
+// Says that the account is being made while the login kit waits for the backend's answer. The kit
+// marks its own status with the class `pending` for that time, and that status is not shown here.
+// `Observer` is the browser's MutationObserver.
+export function watchSignUp(root, { Observer }) {
+  const [state] = root.querySelectorAll('[data-sign-up-state]');
+  const [line] = root.querySelectorAll('[data-sign-up-busy]');
+  if (!state || !line) return;
+  const write = () => {
+    const busy = (state.getAttribute('class') ?? '').split(/\s+/).includes('pending');
+    line.textContent = busy ? line.getAttribute('data-sign-up-busy') : '';
+  };
+  new Observer(write).observe(state, { attributes: true, attributeFilter: ['class'] });
+}
+
 // The sign-in page's address with a place to go afterwards: the one it was opened with, or `home`.
 export function withReturn(href, home) {
   const address = new URL(href);

@@ -4,6 +4,7 @@
 // again from the measures and keeps its own; the page's copy of the rule is only for showing a
 // score to a visitor who is not signed in.
 
+import { loginAddress, refusedText } from './account.js';
 import { fill, h } from './dom.js';
 
 // Distances are measured as if the box were this many pixels wide, so a run on a phone and a
@@ -84,7 +85,8 @@ export function readPending(storage) {
 }
 
 // Starts the demo in `mount`. Called by the ODIN layout once the page's content shows.
-export function start({ document, mount, client, words, routes, storage = globalThis.sessionStorage, clock = globalThis.performance }) {
+export function start({ document, mount, client, words, routes, storage = globalThis.sessionStorage, clock = globalThis.performance,
+  location = globalThis.location }) {
   const say = { ...words.common, ...words.page };
   const view = document.defaultView;
   const make = (tag, attributes, ...children) => h(document, tag, attributes, ...children);
@@ -255,10 +257,17 @@ export function start({ document, mount, client, words, routes, storage = global
       actions.replaceChildren(make('a', { class: 'ocs__btn medium accent fill', href: routes.records }, say.view_records));
       return true;
     }
-    if (answer.status === 401 || answer.status === 403) {
+    // Not signed in: the run waits in this tab, and logging in comes back here, where it is offered
+    if (answer.status === 401) {
       storage.setItem(PENDING_KEY, JSON.stringify(measures));
       status.textContent = say.sign_in_to_save;
-      actions.replaceChildren(make('a', { class: 'ocs__btn medium accent fill', href: routes.login }, say.sign_in));
+      actions.replaceChildren(make('a', { class: 'ocs__btn medium accent fill', href: loginAddress(routes.login, location) }, say.sign_in));
+      return false;
+    }
+    // Signed in, but the account may not save, such as one waiting for an Admin
+    if (answer.status === 403) {
+      status.textContent = `${say.save_failed} ${refusedText(answer, { ...say, failed: '' })}`.trim();
+      actions.replaceChildren(make('a', { class: 'ocs__btn medium accent', href: routes.contact }, say.contact_us));
       return false;
     }
     status.textContent = answer.status === 0 ? say.offline : say.save_failed;

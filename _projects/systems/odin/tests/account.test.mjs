@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addReturn, showAccount } from '../js/account.js';
+import { addReturn, loginAddress, refusedText, showAccount } from '../js/account.js';
 import { h } from './fake-dom.mjs';
 
 // A browser location for a page of the site
@@ -83,6 +83,18 @@ test('on the login page itself the link keeps the destination the page was opene
   const named = h('a', { href: '/ODIN_Frontend/login?returnTo=%2FODIN_Frontend%2Fabout%2F' });
   addReturn(named, at('/ODIN_Frontend/records/'));
   assert.equal(named.getAttribute('href'), '/ODIN_Frontend/login?returnTo=%2FODIN_Frontend%2Fabout%2F');
+});
+
+test('a login address a script writes names the page to come back to, and is left alone without a page', () => {
+  assert.equal(loginAddress('/login', at('/demo/')), '/login?returnTo=%2Fdemo%2F');
+  assert.equal(loginAddress('/login', undefined), '/login');
+});
+
+test('a refused account hears that it waits for an Admin, or the backend\'s own reason', () => {
+  const say = { account_waiting: 'waiting', failed: 'failed' };
+  assert.equal(refusedText({ body: { message: 'Account pending verification.' } }, say), 'waiting');
+  assert.equal(refusedText({ body: { message: 'This account has expired.' } }, say), 'This account has expired.');
+  assert.equal(refusedText({ body: null }, say), 'failed');
 });
 
 test('log out signs out with the backend and shows the same page again', async () => {
