@@ -252,3 +252,8 @@ test('on a phone the eye on Product comes before its buttons and stays in view',
   assert.match(phone, /\.odin__moves \{\s*order: 2;/);
   assert.match(phone, /> \.odin__eye-stage \{\s*position: sticky;\s*top: 0;[^}]*order: 1;/);
 });
+
+test('on a phone the tabs of News and Admin share their row, so the last one is not cut off', () => {
+  assert.match(code(read('_app.scss')), /\.ocs__tabs-list \{[\s\S]*?@include odin-narrow \{\s*flex-wrap: wrap;/);
+  assert.match(code(read('_app.scss')), /\.ocs__tabs-btn \{[\s\S]*?@include odin-narrow \{\s*flex: 1 0 auto;\s*padding-right: 0\.375rem;\s*padding-left: 0\.375rem;/);
+});
