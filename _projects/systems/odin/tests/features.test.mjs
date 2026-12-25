@@ -29,14 +29,14 @@ function fakeWindow(saved) {
     attributes,
     localStorage: { getItem: () => saved },
     document: { documentElement: { setAttribute: (name, value) => { attributes[name] = value; } } },
-    SitePreferences: { PRESETS: { Green: { bg: 'g', text: 't', accent: 'a' } }, preview: (prefs) => previewed.push(prefs) },
+    SitePreferences: { PRESETS: { Green: { bg: 'g', text: 't', accent: 'a', size: 14 } }, preview: (prefs) => previewed.push(prefs) },
   };
 }
 
-test('a visitor with no theme of their own gets the OCS Green theme, shown and not saved', () => {
+test('a visitor with no theme of their own gets the OCS Green theme at 16px, shown and not saved', () => {
   const window = fakeWindow(null);
   assert.equal(useOdinTheme(window), true);
-  assert.deepEqual(window.previewed, [{ bg: 'g', text: 't', accent: 'a' }]);
+  assert.deepEqual(window.previewed, [{ bg: 'g', text: 't', accent: 'a', size: 16 }]);
   assert.ok(Object.hasOwn(window.attributes, 'data-odin-default'));
 });
 
