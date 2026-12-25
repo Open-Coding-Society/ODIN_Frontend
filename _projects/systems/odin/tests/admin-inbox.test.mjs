@@ -177,8 +177,9 @@ test('the Messages tab looks like Feedback: numbers, a heading, then a card for 
   for (const part of ['messages_heading', 'Grace Hopper', 'hop@example.com', 'Can we visit?', 'Pilot or trial', 'status_new', 'status_handled']) {
     assert.ok(text.includes(part), `${part} is missing`);
   }
-  // A message sent before topics existed shows no topic
-  assert.equal(text.match(/Pilot or trial/g).length, 1);
+  // A message sent before topics existed says it is not sorted yet
+  // (the filters name every topic, so only the cards' badges are looked at)
+  assert.deepEqual(page.mount.querySelectorAll('[data-topic]').map((badge) => badge.textContent), ['Pilot or trial', 'topic_unsorted']);
 });
 
 test('pressing Mark handled sends the new status and shows the list again', async () => {
@@ -194,7 +195,8 @@ test('pressing Mark handled sends the new status and shows the list again', asyn
   await page.mount.querySelectorAll('[data-message="2"]')[0].press();
   await settled();
   assert.deepEqual(page.sent, [{ path: MESSAGES_PATH, body: { id: 2, status: 'handled' } }]);
-  assert.ok(!page.mount.textContent.includes('status_new'), 'the message is still new');
+  // The Status filter names every status, so only the cards' pills are looked at
+  assert.equal(page.mount.querySelectorAll('[class="ocs__status-pill ocs__status-pill--warn"]').length, 0, 'the message is still new');
   assert.equal(page.mount.querySelectorAll('[data-message="2"]')[0].textContent, 'mark_new');
 });
 

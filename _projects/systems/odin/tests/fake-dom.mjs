@@ -123,6 +123,11 @@ export class FakeElement {
     return event;
   }
 
+  // The same for a control's change listeners, as when a visitor picks another option.
+  change() {
+    return Promise.all((this.listeners.change ?? []).map((listener) => listener()));
+  }
+
   // Elements inside this one with this tag name, in document order.
   byTag(tagName) {
     const found = [];
