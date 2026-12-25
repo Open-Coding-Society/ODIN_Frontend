@@ -10,6 +10,7 @@
 // The Admin signs in with the template's own login.
 // Written with the help of an AI tool.
 
+import { loginAddress } from './account.js';
 import { day, fill, h, messageBox, s, tiles, when } from './dom.js';
 import { scoreChart, summary } from './records.js';
 import { initials } from './my-account.js';
@@ -122,7 +123,7 @@ export function sectionCount(section, counts) {
   return known.length ? known.reduce((sum, value) => sum + value, 0) : null;
 }
 
-export function start({ document, mount: root, client, words, routes }) {
+export function start({ document, mount: root, client, words, routes, location = globalThis.location }) {
   const say = { ...words.common, ...words.page };
   const locale = document.documentElement.lang || undefined;
   const make = (tag, attributes, ...children) => h(document, tag, attributes, ...children);
@@ -132,7 +133,7 @@ export function start({ document, mount: root, client, words, routes }) {
   // whether it did. Without an Admin signed in the message takes the place of the tabs too.
   function refused(answer, retry) {
     if (answer.status === 401) {
-      root.replaceChildren(messageBox(document, say.sign_in_needed, { label: say.sign_in, href: routes.login }));
+      root.replaceChildren(messageBox(document, say.sign_in_needed, { label: say.sign_in, href: loginAddress(routes.login, location) }));
     } else if (answer.status === 403) {
       root.replaceChildren(messageBox(document, say.forbidden));
     } else if (answer.status === 0) {
@@ -314,7 +315,7 @@ export function start({ document, mount: root, client, words, routes }) {
     mount.replaceChildren(make('p', { class: 'odin__status', role: 'status' }, say.loading));
     const answer = await client.get('/api/odin/admin');
     if (answer.status === 401) {
-      root.replaceChildren(messageBox(document, say.sign_in_needed, { label: say.sign_in, href: routes.login }));
+      root.replaceChildren(messageBox(document, say.sign_in_needed, { label: say.sign_in, href: loginAddress(routes.login, location) }));
       return;
     }
     if (answer.status === 403) {

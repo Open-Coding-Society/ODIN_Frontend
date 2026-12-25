@@ -151,8 +151,10 @@
     </div>
     <p class="odin__small-print">{{ ui.small_print | escape }}</p>
   </footer>
-  {%- comment -%} The chat in the bottom-right corner, with the page's feedback inside it (js/chat.js). It stays hidden until the backend sends the chat's greeting, so a backend without the chat leaves the page as it was. {%- endcomment %}
+  {%- comment -%} The chat in the bottom-right corner, with the page's feedback inside it (js/chat.js). It stays hidden until the backend sends the chat's greeting, so a backend without the chat leaves the page as it was. The sign-in page has none: on a phone it would cover the Log in button. {%- endcomment %}
+  {%- unless page.permalink == site.odin.account.login %}
   <aside class="odin__chat" aria-label="{{ ui.chat.label | escape }}" data-odin-chat hidden></aside>
+  {%- endunless %}
   <script>
     // Runs on its own, before the modules below. It shows the loading part, which stays hidden
     // for a visitor without JavaScript, and shows the error part if a module cannot be loaded.

@@ -33,7 +33,7 @@
           <div class="g_id_signin" data-type="standard" data-size="large" data-text="signin_with" data-shape="rectangular"></div>
           <p id="reverify-status"></p>
         </div>
-        <p><a href="{{ '/support?topic=reset' | relative_url }}">{{ ui.forgot | escape }}</a></p>
+        <p><a href="{{ site.odin.routes.contact | append: '?topic=other' | relative_url }}">{{ ui.forgot | escape }}</a></p>
       </form>
     </section>
     <section data-sign-in-part="signup" aria-label="{{ ui.sign_up | escape }}" hidden>
@@ -85,9 +85,13 @@
           <input class="ocs__input" id="confirmPassword" type="password" autocomplete="new-password" required>
         </div>
         <p id="password-validation-message" role="status"></p>
-        <button class="ocs__btn large accent fill" type="submit">{{ ui.sign_up | escape }}</button>
+        {%- comment -%} The login kit turns off the first button inside .signup-card while it sends a sign-up, and stops with an error when there is none. So the class is here, around this button alone. {%- endcomment %}
+        <div class="signup-card">
+          <button class="ocs__btn large accent fill" type="submit">{{ ui.sign_up | escape }}</button>
+        </div>
+        <p role="status" data-sign-up-busy="{{ ui.creating_account | escape }}"></p>
         <p class="odin__backend-status" aria-hidden="true">
-          <span id="flaskStatus"><span class="status-icon"></span><span class="status-text"></span></span>
+          <span id="flaskStatus" data-sign-up-state><span class="status-icon"></span><span class="status-text"></span></span>
           <span id="springStatus"><span class="status-icon"></span><span class="status-text"></span></span>
         </p>
         <p id="overallStatus" class="hidden" role="status"></p>
@@ -104,11 +108,12 @@
   import { createBackends } from '{{ site.baseurl }}/assets/js/login/backend.js';
   import { createSession } from '{{ site.baseurl }}/assets/js/login/session.js';
   import { startLoginPage } from '{{ site.baseurl }}/assets/js/login/login-page.js';
-  import { startSignIn, withReturn } from '{{ site.baseurl }}/assets/js/projects/odin/sign-in.js';
+  import { startSignIn, watchSignUp, withReturn } from '{{ site.baseurl }}/assets/js/projects/odin/sign-in.js';
 
   // Signing in goes back to the page the visitor came from, or to their account
   history.replaceState(null, '', withReturn(window.location.href, {{ site.odin.routes.account | relative_url | jsonify }}));
   startSignIn(document, window.location.hash);
+  watchSignUp(document, { Observer: MutationObserver });
   startLoginPage({
     session: createSession(createBackends({ pythonURI, javaURI, fetchOptions, springEnabled })),
     pythonURI, javaURI, fetchOptions, GOOGLE_CLIENT_ID, loginReturnPath,

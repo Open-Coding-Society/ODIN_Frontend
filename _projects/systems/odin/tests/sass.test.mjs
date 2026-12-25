@@ -235,3 +235,25 @@ test('the about page shows the team two to a row, one on a phone, with each job 
   assert.match(sass, /\.odin__person-head \{[\s\S]*?\.ocs__badge \{[^}]*white-space: nowrap;/);
   assert.match(sass, /\.ocs__facts\.odin__person-facts \{[\s\S]*?dd \{\s*font-size: \$odin-text-caption;/);
 });
+
+test('on a phone every shared button is tall enough for a thumb', () => {
+  assert.match(code(read('_base.scss')), /\.odin \.ocs__btn \{\s*@include odin-narrow \{[^}]*min-height: 44px;/);
+});
+
+test('the News calendar: the month on a badge reads on the accent, and a phone column gives its whole width to the day', () => {
+  const news = code(read('_news.scss'));
+  assert.match(news, /span:first-child \{[^}]*background: var\(--odin-signal\);\s*color: var\(--odin-paper\) !important;/);
+  assert.match(news, /@include odin-narrow \{\s*th \{\s*padding-right: 0;\s*padding-left: 0;\s*\}\s*td \{\s*padding: 0;/);
+});
+
+test('on a phone the eye on Product comes before its buttons and stays in view', () => {
+  const site = code(read('_site.scss'));
+  const phone = site.slice(site.lastIndexOf('.ocs__split.odin__explorer {'));
+  assert.match(phone, /\.odin__moves \{\s*order: 2;/);
+  assert.match(phone, /> \.odin__eye-stage \{\s*position: sticky;\s*top: 0;[^}]*order: 1;/);
+});
+
+test('on a phone the tabs of News and Admin share their row, so the last one is not cut off', () => {
+  assert.match(code(read('_app.scss')), /\.ocs__tabs-list \{[\s\S]*?@include odin-narrow \{\s*flex-wrap: wrap;/);
+  assert.match(code(read('_app.scss')), /\.ocs__tabs-btn \{[\s\S]*?@include odin-narrow \{\s*flex: 1 0 auto;\s*padding-right: 0\.375rem;\s*padding-left: 0\.375rem;/);
+});

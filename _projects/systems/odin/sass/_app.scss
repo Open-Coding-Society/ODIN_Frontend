@@ -12,7 +12,8 @@
   // The admin page's section tabs, drawn like the account tabs above them. They are buttons, so
   // the theme gives them a panel, an accent border and rounded corners (the corners and the colour
   // with !important) and the page's hover lifts them off the line; here they are plain words with
-  // a line under the open one. They keep to one row on a narrow screen and scroll sideways.
+  // a line under the open one. On a phone they share the row, and take a second one when they do not
+  // fit, as Inbox's do with a number beside each.
   .odin__app {
     .ocs__tabs-list {
       flex-wrap: nowrap;
@@ -23,6 +24,11 @@
 
       &::-webkit-scrollbar {
         display: none;
+      }
+
+      @include odin-narrow {
+        flex-wrap: wrap;
+        max-width: 32rem;
       }
     }
 
@@ -44,6 +50,14 @@
       &[aria-selected="true"] {
         border-bottom-color: var(--odin-signal) !important;
         font-weight: 600;
+      }
+
+      // The padding is the least each keeps on a phone; the room left over is split between them
+      @include odin-narrow {
+        flex: 1 0 auto;
+        padding-right: 0.375rem;
+        padding-left: 0.375rem;
+        justify-content: center;
       }
     }
 

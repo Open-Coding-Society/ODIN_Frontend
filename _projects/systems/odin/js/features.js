@@ -85,6 +85,10 @@ export function startExplorer(root, window) {
 // A visitor with no saved theme sees the OCS Green theme, its ground darkened to the dark green
 // of ODIN's photos. The theme script's own preview shows it and saves nothing, so Preferences
 // still lists the visitor's real choice, and any theme they pick replaces this one.
+// The OCS themes set 14px type on the html element, which every size in the kit is counted from,
+// so ODIN shows Green with the browser's usual 16px.
+const TEXT_SIZE = 16;
+
 export function useOdinTheme(window) {
   const prefs = window.SitePreferences;
   const green = prefs?.PRESETS?.Green;
@@ -94,7 +98,7 @@ export function useOdinTheme(window) {
   } catch {
     return false;
   }
-  prefs.preview({ ...green });
+  prefs.preview({ ...green, size: TEXT_SIZE });
   const root = window.document.documentElement;
   root.setAttribute('data-odin-default', '');
   // The look's dark grounds are made for the Green theme. When another theme is shown over it,
