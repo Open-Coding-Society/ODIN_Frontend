@@ -57,6 +57,18 @@ footer_explore: "Explore"
 footer_more: "More"
 footer_contact: "Contact"
 
+# Home's second button, and the part that asks a team to try ODIN (pages/home.md)
+home:
+  request_pilot: "Request a pilot"
+  pilot_title: "Bring ODIN to your team"
+  pilot_text: "For athletic trainers, clinics and schools that want to try ODIN with their own athletes."
+  pilot_ask_title: "Tell us about your team"
+  pilot_ask_text: "Send a short form with who you are, how many athletes you have and when your season starts."
+  pilot_follow_title: "We follow up"
+  pilot_follow_text: "We read your request and can reply at the email you give."
+  pilot_run_title: "Run the pilot"
+  pilot_run_text: "Together we plan how your team tries ODIN."
+
 # The words of the pages with a part of their own, which a script builds: the demo (eye-test),
 # the records and the admin page. `app` holds the words they share.
 app:
