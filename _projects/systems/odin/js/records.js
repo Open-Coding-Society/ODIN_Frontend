@@ -4,6 +4,7 @@
 // compares an athlete with their own healthy result: a card compares the newest run with it, task
 // by task. A backend older than baselines sends no baseline_id, and then neither part is shown.
 
+import { refusedText } from './account.js';
 import { fill, h, messageBox, s, table, tiles, when } from './dom.js';
 
 // The figures above the chart, from the runs newest first.
@@ -92,8 +93,12 @@ export function start({ document, mount, client, words, routes }) {
   async function load() {
     mount.replaceChildren(h(document, 'p', { class: 'odin__status', role: 'status' }, say.loading));
     const answer = await client.get('/api/odin/assessments');
-    if (answer.status === 401 || answer.status === 403) {
+    if (answer.status === 401) {
       mount.replaceChildren(messageBox(document, say.sign_in_needed, { label: say.sign_in, href: routes.login }));
+      return;
+    }
+    if (answer.status === 403) {
+      mount.replaceChildren(messageBox(document, refusedText(answer, say), { label: say.contact_us, href: routes.contact }));
       return;
     }
     if (answer.status !== 200 || !Array.isArray(answer.body?.runs)) {

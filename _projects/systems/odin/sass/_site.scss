@@ -601,6 +601,11 @@
     .odin__backend-status {
       display: none;
     }
+
+    // Only a name for the login kit to find the button by, so it draws no card around it
+    .signup-card {
+      display: contents;
+    }
   }
 
   // The account's pages as tabs, the one being shown underlined in the accent

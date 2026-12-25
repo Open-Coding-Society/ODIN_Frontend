@@ -3,17 +3,17 @@ import { test } from 'node:test';
 
 import { details, initials, start } from '../js/my-account.js';
 import { pageContext } from '../js/page.js';
-import { showPart, withReturn } from '../js/sign-in.js';
+import { showPart, watchSignUp, withReturn } from '../js/sign-in.js';
 import { fakeDocument, h } from './fake-dom.mjs';
 
 const page = Object.fromEntries(['sign_in_needed', 'sign_in', 'failed', 'profile_title', 'runs_title', 'logout', 'logout_failed', 'col_name', 'col_uid', 'col_email',
-  'col_role', 'col_school', 'empty', 'try_demo', 'signed_in_as', 'loading', 'retry'].map((key) => [key, key]));
+  'col_role', 'col_school', 'empty', 'try_demo', 'signed_in_as', 'loading', 'retry', 'account_waiting', 'contact_us'].map((key) => [key, key]));
 
 async function shown(answers, removed = 200) {
   const mount = h('div');
   const location = { href: '' };
   const client = { get: async (path) => answers[path], remove: async () => ({ status: removed }) };
-  await start({ document: fakeDocument(mount), mount, client, words: { common: {}, page }, routes: { home: '/', login: '/login', eye_test: '/product/#odin-demo' }, location });
+  await start({ document: fakeDocument(mount), mount, client, words: { common: {}, page }, routes: { home: '/', login: '/login', contact: '/contact/', eye_test: '/product/#odin-demo' }, location });
   await new Promise((done) => { setImmediate(done); });
   return { mount, location };
 }
@@ -47,6 +47,28 @@ test('a visitor who is not signed in is asked to log in', async () => {
   const { mount } = await shown({ '/api/id': { status: 401, body: null } });
   assert.match(mount.textContent, /sign_in_needed/);
   assert.doesNotMatch(mount.textContent, /logout/);
+});
+
+test('an account waiting for an Admin is told so, and is not asked to log in again', async () => {
+  const { mount } = await shown({ '/api/id': { status: 403, body: { message: 'Account pending verification.' } } });
+  assert.match(mount.textContent, /account_waiting/);
+  assert.doesNotMatch(mount.textContent, /sign_in/);
+  assert.equal(mount.byTag('a')[0].getAttribute('href'), '/contact/');
+});
+
+test('while a sign-up is sent the page says the account is being made, and stops when it is done', () => {
+  const state = h('span', { 'data-sign-up-state': '' });
+  const line = h('p', { 'data-sign-up-busy': 'Creating' });
+  let changed;
+  class Observer { constructor(run) { changed = run; } observe() {} }
+  watchSignUp(h('div', {}, line, state), { Observer });
+  assert.equal(line.textContent, '');
+  state.setAttribute('class', 'pending');
+  changed();
+  assert.equal(line.textContent, 'Creating');
+  state.setAttribute('class', 'success');
+  changed();
+  assert.equal(line.textContent, '');
 });
 
 test('the sign-in page shows one part at a time and goes to the account unless it was given a place', () => {

@@ -1,5 +1,6 @@
 // The account page: who is signed in (GET /api/id), their saved demo runs, and log out at the end.
 
+import { refusedText } from './account.js';
 import { h, messageBox } from './dom.js';
 import { start as startRecords } from './records.js';
 import { start as startTeams } from './teams.js';
@@ -26,8 +27,13 @@ async function show({ document, mount, client, words, routes, location = globalT
   const make = (tag, attributes, ...children) => h(document, tag, attributes, ...children);
   mount.replaceChildren(make('p', { class: 'odin__status', role: 'status' }, say.loading));
   const { status, body } = await client.get('/api/id');
-  if (status === 401 || status === 403) {
+  if (status === 401) {
     mount.replaceChildren(messageBox(document, say.sign_in_needed, { label: say.sign_in, href: routes.login }));
+    return;
+  }
+  // Signed in, but refused: the backend refuses this account's log out too, so there is no button for it
+  if (status === 403) {
+    mount.replaceChildren(messageBox(document, refusedText({ body }, say), { label: say.contact_us, href: routes.contact }));
     return;
   }
   if (status !== 200 || !body?.uid) {
