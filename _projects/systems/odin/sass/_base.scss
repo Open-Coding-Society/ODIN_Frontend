@@ -95,6 +95,14 @@
   @include odin-column;
 }
 
+// The shared buttons are 28px and 35px tall. On a phone each is tall enough for a thumb, with its
+// words still in the middle.
+.odin .ocs__btn {
+  @include odin-narrow {
+    min-height: 44px;
+  }
+}
+
 // The first stop for a keyboard: off screen until it has focus.
 .odin__skip {
   position: absolute;

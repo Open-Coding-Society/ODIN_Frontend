@@ -1206,3 +1206,34 @@
     }
   }
 }
+
+// The eye on Product, on a phone: the heading, then the eye, then the buttons. The eye stays at the
+// top of the screen while the buttons scroll, so a movement is seen as its button is tapped. A flex
+// column, since a grid would hold the eye in its own row.
+.odin {
+  .ocs__split.odin__explorer {
+    @include odin-narrow {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: $odin-gap;
+
+      > .ocs__stack {
+        display: contents;
+      }
+
+      .odin__moves {
+        order: 2;
+      }
+
+      > .odin__eye-stage {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        order: 1;
+        min-height: 0;
+        padding: $odin-gap;
+      }
+    }
+  }
+}

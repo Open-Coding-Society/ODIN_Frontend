@@ -11,6 +11,11 @@
         flex: 1 1 12rem;
         margin: 0;
         font-size: $odin-text-subheading;
+
+        // On a phone the name has a row of its own, so the three buttons stay together
+        @include odin-narrow {
+          flex-basis: 100%;
+        }
       }
     }
 
@@ -64,6 +69,18 @@
         padding: 0;
         justify-content: center;
         @include odin-focus-ring;
+      }
+
+      // A phone's columns are about 40px wide, so a day's name and a day's button get all of it
+      @include odin-narrow {
+        th {
+          padding-right: 0;
+          padding-left: 0;
+        }
+
+        td {
+          padding: 0;
+        }
       }
 
       // The picked day has a line inside its edge, which leaves the focus ring free to show
@@ -168,7 +185,9 @@
       span:first-child {
         padding: 0.3rem 0;
         background: var(--odin-signal);
-        color: var(--odin-paper);
+        // The theme gives every span the page's text colour (with !important), which is lost on
+        // the accent
+        color: var(--odin-paper) !important;
         font-size: $odin-text-caption;
         font-weight: 700;
         text-transform: uppercase;
